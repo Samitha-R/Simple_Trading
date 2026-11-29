@@ -3,7 +3,7 @@
 
 #include <variant>
 #include "Events.h"
-#include "MWMRNoOverWriteSlotRingBuffer.h"
+#include "MWSRNoOverWriteSlotRingBuffer.h"
 #include "MarketState.h"
 #include "FeedHandlerEvents.h"
 #include "ExecutionEvents.h"
@@ -30,7 +30,7 @@ private:
     template<typename T> bool addEventTemp(const T& event);
 protected:
     StrategyID strategyID_ = NoStrategyID;
-    MWMRNoOverWriteSlotRingBuffer<CommonEventHolder> events_;
+    MWSRNoOverWriteSlotRingBuffer<CommonEventHolder> events_;
     std::vector<Subscriber> orderEventListeners_;
 };
 

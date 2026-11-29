@@ -94,7 +94,7 @@ bool BinaryLogger::start()
 void BinaryLogger::exec()
 {
     BinaryLogMessage msg;
-    while (!stop_) {
+    while (!stop_.load(std::memory_order_acquire)) {
         auto logCount = logCount_.load(std::memory_order_acquire);
         auto *slot = messageQueue_.getReadSlot();
 
@@ -118,7 +118,7 @@ void BinaryLogger::exec()
 
 void BinaryLogger::stop()
 {
-    stop_ = true;
+    stop_.store(true, std::memory_order_release);
 
     logCount_.fetch_add(1, std::memory_order_acq_rel);
     logCount_.notify_one();

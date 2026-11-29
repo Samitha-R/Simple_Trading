@@ -30,7 +30,7 @@ protected:
     std::vector<std::vector<SessionWrapper*>> threadVsSessoins_;
     std::vector<SessionWrapper*> mainThreadSesions_;
     bool useMainThread_ = false;
-    bool running_ = false;
+    std::atomic<bool> running_ = false;
 };
 
 class MarketGateway : public Gateway<FeedHandler, FeedHandlerWrapper>

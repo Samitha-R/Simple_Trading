@@ -6,7 +6,7 @@
 #include <type_traits>
 #include "Connection.h"
 #include "FixTags.h"
-#include "MWMRNoOverWriteSlotRingBuffer.h"
+#include "MWSRNoOverWriteSlotRingBuffer.h"
 #include "TypeDef.h"
 #include "Message.h"
 #include "Events.h"
@@ -138,7 +138,7 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> class Session
 {
 
 public:
-    using OutMessageQueue =  MWMRNoOverWriteSlotRingBuffer<OutMessage>;
+    using OutMessageQueue =  MWSRNoOverWriteSlotRingBuffer<OutMessage>;
 public:
     Session(const SessionConfig& config, MsgParser messageParser, MsgBuilder messageBuilder, Logger& logger);
     const ConnectionID& getID() const { return conn_.getID(); }

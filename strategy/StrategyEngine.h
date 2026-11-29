@@ -9,14 +9,14 @@
 class StrategyExecutor
 {
 public:
-    StrategyExecutor()  { strategies_.resize(3); }
+    StrategyExecutor()  { strategies_.reserve(3); }
 public:
     void addStrategy(StrategyWrapper* strategy) { strategies_.push_back(strategy);}
     void stop();
     bool start();
     void exec();
 private:
-    bool running_ = false;
+    std::atomic<bool> running_ = false;
     std::jthread thread_;
     std::vector<StrategyWrapper*> strategies_;
 };
@@ -31,7 +31,7 @@ public:
     void stop();
     void registerForOrderEvents(Subscriber subscriber);
 private:
-    bool running_ = false;
+    std::atomic<bool> running_ = false;
     std::vector<StrategyWrapper> strategies_;
     std::vector<std::vector<StrategyWrapper*>> symbolvsStrategies_;
     std::vector<std::vector<StrategyWrapper*>> brokervsStrategies_;

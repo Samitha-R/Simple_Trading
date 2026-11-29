@@ -5,7 +5,7 @@
 #include <thread>
 #include "Events.h"
 #include "CommonUtils.h"
-#include "MWMRNoOverWriteSlotRingBuffer.h"
+#include "MWSRNoOverWriteSlotRingBuffer.h"
 #include "ExecutionEvents.h"
 #include "BrokerProfile.h"
 #include "SymbolState.h"
@@ -25,10 +25,10 @@ public:
 private:
     void exec();
 public:
-    bool running_ = false;
+    std::atomic<bool> running_ = false;
     std::vector<std::unique_ptr<BrokerProfile>> brokerProfiles_;
     std::vector<SymbolState> symbolStates_;
-    MWMRNoOverWriteSlotRingBuffer<ComEventType> eventQueue_;
+    MWSRNoOverWriteSlotRingBuffer<ComEventType> eventQueue_;
     ExecutionGateway& executionGateway_;
     std::jthread eventProcessingThread_;
 };

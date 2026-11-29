@@ -7,7 +7,7 @@
 #include <thread>
 #include <memory>
 #include <type_traits>
-#include "MWMRNoOverWriteSlotRingBuffer.h"
+#include "MWSRNoOverWriteSlotRingBuffer.h"
 #include "LogMessage.h"
 #include "BinaryMessageReader.h"
 
@@ -91,10 +91,10 @@ private:
     std::vector<std::unique_ptr<BinaryMessageReader>> messageReaderList_;
     std::string logDirectory_;
     std::size_t msgQueueSize_;
-    MWMRNoOverWriteSlotRingBuffer<BinaryLogMessage> messageQueue_;
+    MWSRNoOverWriteSlotRingBuffer<BinaryLogMessage> messageQueue_;
     std::jthread writerThread_;
     std::atomic<std::size_t> logCount_;               
-    bool stop_ = false;
+    std::atomic<bool> stop_ = false;
 };
 
 template<ValidLogMessage T> void  BinaryLogger::registerLogMessage(LogMessageType type)
@@ -104,6 +104,9 @@ template<ValidLogMessage T> void  BinaryLogger::registerLogMessage(LogMessageTyp
 
 template<ValidLogMessage T> bool BinaryLogger::logMessage(const T& message)
 {
+    if (stop_.load(std::memory_order_acquire))
+        return false;
+
     if (!messageReaderList_[static_cast<int>(message.getType())])
         return false;
 

@@ -4,31 +4,29 @@
 #include <memory>
 #include <atomic>
 #include <vector>
+#include "CommonUtils.h"
 
 template<typename T> class MWMRNoOverWriteSlotRingBuffer
 {
-private:
-    enum class DataStatus {NO_DATA = 0, DATA_VALID, DATA_WRITING, DATA_READING};
+    
 public:
     struct Slot {
     friend class MWMRNoOverWriteSlotRingBuffer<T>;
     public:
         Slot() { }
         Slot(const T& data) : data_(data) {}
-        Slot(const Slot& t) : data_(t.data_) {
-            dataStatus_.store(t.dataStatus_.load(std::memory_order_acquire), std::memory_order_release);
-        }
+        Slot(const Slot& t) : data_(t.data_) {}
         ~Slot() {}
     public:
         T& getData() { return data_; }
     private:
         T data_;
-        std::atomic<DataStatus> dataStatus_ = {DataStatus::NO_DATA};
+        std::atomic<std::size_t> seq_ = 0;
     };
 
 public:
-    MWMRNoOverWriteSlotRingBuffer(std::size_t size) : size_(size), array_(size) { }
-    MWMRNoOverWriteSlotRingBuffer(std::size_t size, const T& t) : size_(size), array_(size, Slot(t)) { }
+    MWMRNoOverWriteSlotRingBuffer(std::size_t size);
+    MWMRNoOverWriteSlotRingBuffer(std::size_t size, const T& t);
 
 public:
     Slot* getWriteSlot();
@@ -37,77 +35,87 @@ public:
     void setReadComplete(Slot *t);
 
 private:
-    inline std::size_t incrementIndex(std::size_t index) { return ++index % size_;}
-private:
    std::size_t size_;
-   std::atomic<int> writeIndex_ = {0 };
-   std::atomic<int> readIndex_  = { 0 };
+   std::size_t mask_;
+   std::atomic<std::size_t> writeIndex_ = {0 };
+   std::atomic<std::size_t> readIndex_  = { 0 };
    std::vector<Slot> array_;
 };
 
+ template<typename T> MWMRNoOverWriteSlotRingBuffer<T>::MWMRNoOverWriteSlotRingBuffer(std::size_t size) : size_(size),  mask_(size - 1),array_(size)
+ {
+    if (size_ < 2 || !isPowerOfTwo(size)) {
+        throw std::invalid_argument("Size ahould be power of two");
+    }
+
+    for (std::size_t i = 0; i < size_; ++i) {
+        array_[i].seq_.store(i, std::memory_order_release);
+    }
+ }
+
+template<typename T> MWMRNoOverWriteSlotRingBuffer<T>::MWMRNoOverWriteSlotRingBuffer(std::size_t size, const T& t) : size_(size),  mask_(size - 1), array_(size, Slot(t))
+{ 
+    if (size_ < 2 || !isPowerOfTwo(size)) {
+        throw std::invalid_argument("Size ahould be power of two");
+    }
+    
+    for (std::size_t i = 0; i < size_; ++i) {
+         array_[i].seq_.store(i, std::memory_order_release);
+    }
+}
+
 template<typename T> MWMRNoOverWriteSlotRingBuffer<T>::Slot* MWMRNoOverWriteSlotRingBuffer<T>::getWriteSlot()
 {
-    while(true) {
- 
+    while(true) 
+    {
         auto wi = writeIndex_.load(std::memory_order_acquire);
+        auto& slot = array_[wi & mask_];
+        auto seq = slot.seq_.load(std::memory_order_acquire);
 
-        auto& slot = array_[wi];
-        auto dataStatus = slot.dataStatus_.load(std::memory_order_acquire);
+        if (seq == wi) {
 
-        if (dataStatus == DataStatus::DATA_WRITING)
-            continue;
+            if (writeIndex_.compare_exchange_strong(wi, wi + 1, std::memory_order_acq_rel)) {
+                return &slot;
+            }
 
-        if (dataStatus != DataStatus::NO_DATA)
+        } else if (seq < wi) {
             return nullptr;
-
-        auto dataStatusCp = dataStatus;
-
-        if (!slot.dataStatus_.compare_exchange_strong(dataStatusCp, DataStatus::DATA_WRITING, std::memory_order_acq_rel))
-            continue;
-
-        auto win = incrementIndex(wi);
-        writeIndex_.store(win, std::memory_order_release);
-
-        return &slot;
+        } 
 
     }
 }
 
 template<typename T> void MWMRNoOverWriteSlotRingBuffer<T>::setWriteComplete(Slot *t)
 {
-    t->dataStatus_.store(DataStatus::DATA_VALID, std::memory_order_release);
+    auto val = t->seq_.load(std::memory_order_relaxed);
+    t->seq_.store(val + 1, std::memory_order_release);
 }
 
 template<typename T> MWMRNoOverWriteSlotRingBuffer<T>::Slot* MWMRNoOverWriteSlotRingBuffer<T>::getReadSlot()
 {
-    while(true) {
-
+    while(true) 
+    {
         auto ri = readIndex_.load(std::memory_order_acquire);
+        auto &slot = array_[ri & mask_];
+        auto seq = slot.seq_.load(std::memory_order_acquire);
 
-        auto &slot = array_[ri];
-        auto dataStatus = slot.dataStatus_.load(std::memory_order_acquire);
+        if (seq == ri + 1) {
 
-        if (dataStatus == DataStatus::DATA_READING)
-            continue;
+            if (readIndex_.compare_exchange_strong(ri, ri + 1, std::memory_order_acq_rel)) {
+                return &slot;
+            }
 
-        if (dataStatus != DataStatus::DATA_VALID)
+        } else if (seq < ri + 1) {
             return nullptr;
+        }
 
-        auto dataStatuscp = dataStatus;
-
-        if (!slot.dataStatus_.compare_exchange_strong(dataStatuscp, DataStatus::DATA_READING, std::memory_order_acq_rel))
-            continue;
-
-        auto rin = incrementIndex(ri);
-        readIndex_.store(rin, std::memory_order_release);
-
-        return &slot;
     }
 }
 
 template<typename T> void MWMRNoOverWriteSlotRingBuffer<T>::setReadComplete(Slot *t)
 {
-    t->dataStatus_.store(DataStatus::NO_DATA, std::memory_order_release);
+    auto val = t->seq_.load(std::memory_order_relaxed);
+    t->seq_.store(val - 1 + size_, std::memory_order_release);
 }
 
 #endif
