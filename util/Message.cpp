@@ -1,11 +1,40 @@
 #include "Message.h"
 
+bool MsgBase::operator==(const MsgBase& other) const
+{
+    return type_ == other.type_ && protocol_ == other.protocol_;
+}
+
+
 void MessageHeader::reset()
 {
     msgSeqNum_ = 0;
     senderCompID_[0] = '\0';
     targetCompID_[0] = '\0';
     timestamp_ = 0;
+    totalMsgSize_ = 0;
+    bodyType_ = MessageType::UNDEFINED;
+}
+
+bool MessageHeader::operator==(const MessageHeader& other) const
+{
+    if (MsgBase::operator==(other) && msgSeqNum_ == other.msgSeqNum_ &&
+        std::string_view(senderCompID_.data()) == std::string_view(other.senderCompID_.data()) &&
+        std::string_view(targetCompID_.data()) == std::string_view(other.targetCompID_.data()) &&
+        timestamp_ == other.timestamp_ &&
+        totalMsgSize_ == other.totalMsgSize_ &&
+        bodyType_ == other.bodyType_) {
+            return true;
+    }
+    return true;
+}
+
+bool HeartBeatMessage::operator==(const HeartBeatMessage& other) const
+{
+    if (MsgBase::operator==(other) && std::string_view(testID_.data()) == std::string_view(other.testID_.data())) {
+        return true;
+    }
+    return false;
 }
 
 void LogonMessage::reset()
@@ -35,6 +64,14 @@ void MarketDataMessage::reset()
     }
     reqID_ = 0;
 }
+
+ bool LogoutMessage:: operator==(const LogoutMessage& other) const
+ {
+    if (MsgBase::operator==(other) && std::string_view(reason_.data()) == std::string_view(other.reason_.data())) {
+        return true;
+    }
+    return false;
+ }
 
 void MarketDataRequestMessage::reset()
 {
@@ -69,6 +106,27 @@ void ExecutionReportMessage::reset()
     avgPrice_ = 0;
 }
 
+bool ExecutionReportMessage::operator==(const ExecutionReportMessage& other) const
+{
+    if (MsgBase::operator==(other) && 
+        (clientOrderID_ == other.clientOrderID_) && 
+        (std::string_view(brokerOrderId_.data()) == std::string_view(other.brokerOrderId_.data())) &&
+        (std::string_view(execId_.data()) == std::string_view(other.execId_.data())) &&
+        (execType_ == other.execType_) &&
+        (orderStatus_ == other.orderStatus_) &&
+        (symbol_ == other.symbol_) &&
+        (side_ == other.side_) &&
+        (volume_ == other.volume_) &&
+        (cumVolume_ == other.cumVolume_) &&
+        (remainingVolume_ == other.remainingVolume_) &&
+        (lastQuantity_ == other.lastQuantity_) &&
+        (lastPrice_ == other.lastPrice_) &&
+        (avgPrice_ == other.avgPrice_)) {
+        return true;
+    }
+    return false;
+}
+
 void OrderCancelRejectMessage::reset()
 {
     clientOrderID_ = 0;
@@ -79,11 +137,27 @@ void OrderCancelRejectMessage::reset()
     reason_ = CxlRejReason::UNKNOWN;
 }
 
+bool OrderCancelRejectMessage::operator==(const OrderCancelRejectMessage& other) const
+{
+    if (MsgBase::operator==(other) && 
+        (clientOrderID_ == other.clientOrderID_) && 
+        (originalClientOrderId_ == other.originalClientOrderId_) &&
+        (std::string_view(originalBrokerOrderId_.data()) == std::string_view(other.originalBrokerOrderId_.data())) &&
+        (orderStatus_ == other.orderStatus_) &&
+        (responseTo_ == other.responseTo_) &&
+        (reason_ == other.reason_) && 
+        (std::string_view(text_.data()) == std::string_view(other.text_.data()))) {
+            return true;
+        }
+    
+    return false;
+}
+
 std::ostream& operator<<(std::ostream& os, const MessageHeader& message)
 {
     os << "MessageType:" << static_cast<int>(message.getMessageType()) << 
-    " SenderCompId:" << message.getSenderCompID() <<
-    " TargetCmpId:" << message.getTargetCompID() <<
+    " SenderCompId:" << message.getSenderCompID().data() <<
+    " TargetCmpId:" << message.getTargetCompID().data() <<
     " MsgSeqNo:" << message.getMessageSeqNum() <<
     " Timestamp:" << message.getTimeStamp();
     return os;
@@ -129,7 +203,7 @@ std::ostream& operator<<(std::ostream& os, const LogonMessage& message)
 
 std::ostream& operator<<(std::ostream& os, const HeartBeatMessage& message)
 {
-    os << " TestId: " << message.getTestID();
+    os << " TestId: " << message.getTestID().data();
     return os;
 }
 
@@ -159,8 +233,8 @@ std::ostream& operator<<(std::ostream& os, const NewOrderSingleMessage& message)
 std::ostream& operator<<(std::ostream& os, const ExecutionReportMessage& message)
 {
     os << "ClientOrderID:" << message.getClientOrderID() <<
-    " BrokerOrderID:" << message.getBrokerOrderId() <<
-    " ExecID: " << message.getExecId() <<
+    " BrokerOrderID:" << message.getBrokerOrderId().data() <<
+    " ExecID: " << message.getExecId().data() <<
     " ExecType:" << static_cast<int>(message.getExecType()) <<
     " OrderStatus:" << static_cast<int>(message.getOrderStatus()) <<
     " SymbolID:" << message.getSymbolID() <<
@@ -178,10 +252,10 @@ std::ostream& operator<<(std::ostream& os, const OrderCancelRejectMessage& messa
 {
     os << "ClientOrderID:" << message.getClientOrderID() <<
     " OriginalClientOrderID:" << message.getOriginalClientOrderID() <<
-    " OriginalBrokerOrderID:" << message.getOriginalBrokerOrderID() <<
+    " OriginalBrokerOrderID:" << message.getOriginalBrokerOrderID().data() <<
     " OrderStatus:" << static_cast<int>(message.getOrderStatus()) <<
     " ResponseTo:" << static_cast<int>(message.getResponseTo()) <<
     " Reason:" << static_cast<int>(message.getReason()) <<
-    " Text:" << message.getText();
+    " Text:" << message.getText().data();
     return os;
 }

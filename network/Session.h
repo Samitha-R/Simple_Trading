@@ -191,7 +191,7 @@ private:
     std::chrono::seconds destinationHeartBeat_ = std::chrono::seconds(30);
     std::chrono::steady_clock::time_point lastSentTime_;
     std::chrono::steady_clock::time_point lastRecieved_;
-    char testString_[50];
+    std::array<char,50> testString_;
     char testStringLength_ = 0;
     std::vector<RawFixMessage> gapMsgQueue_;
     OutMessageQueue::Slot* currentOutMessageSlot_ = nullptr;
@@ -493,8 +493,7 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<
         return;
     } else if (type == MessageType ::HEART_BEAT) {
         auto& htBtmsg = static_cast<const HeartBeatMessage&>(msg);
-        auto testId = htBtmsg.getTestID();
-        strcpy(testString_, testId); 
+        testString_ = htBtmsg.getTestID(); 
     } else {
         NewFixMessageEvent event(msg);
         notifySubscribers(event);
@@ -563,8 +562,7 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<
         return;
 
     HeartBeatMessage heartBtMsg;
-    auto testId = heartBtMsg.getTestID();
-    strcpy(testId, testString_);
+    auto testString_ = heartBtMsg.getTestID();
 
     if (!addMessageToSendTmp(heartBtMsg)) {
         return;

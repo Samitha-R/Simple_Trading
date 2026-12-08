@@ -1,0 +1,20 @@
+# If no build type is specified, default to Debug
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type (Debug, Release, RelWithDebInfo, MinSizeRel)" FORCE)
+endif()
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    add_compile_definitions(_GLIBCXX_DEBUG)
+endif()
+
+add_library(quickfix SHARED IMPORTED)
+set_target_properties(quickfix PROPERTIES
+    IMPORTED_LOCATION "/home/samitha/Projects/quickfix/lib/libquickfix.so"
+    INTERFACE_INCLUDE_DIRECTORIES "/home/samitha/Projects/quickfix/include"
+)
+
+add_executable(MessageParseFix44 MessageParseFix44.cpp)
+target_include_directories(MessageParseFix44 PUBLIC ${PROJECT_SOURCE_DIR}/network ${PROJECT_SOURCE_DIR}/util ${PROJECT_SOURCE_DIR}/strategy ${PROJECT_SOURCE_DIR}/message ${PROJECT_SOURCE_DIR}/log ${PROJECT_SOURCE_DIR}/market ${PROJECT_SOURCE_DIR}/execution ${PROJECT_SOURCE_DIR}/gateway
+)
+target_link_libraries(MessageParseFix44 PRIVATE network util strategy message log market execution gateway)
+add_test(NAME MessageParseFix44 COMMAND MessageParseFix44)
+

@@ -18,7 +18,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
+enable_testing()
 
 
 # subdirectoties
@@ -30,6 +30,7 @@ add_subdirectory(log)
 add_subdirectory(market)
 add_subdirectory(execution)
 add_subdirectory(gateway)
+add_subdirectory(test)
 
 # add the executable
 add_executable(Simple_Trading main.cpp)

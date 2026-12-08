@@ -197,7 +197,7 @@ bool  MessageBuilder::addDataToOutMsg(const HeartBeatMessage& msg, OutMessage& o
     auto testIdLength = msg.getTestIdLength();
 
     if (testIdLength > 0) {
-        auto st = addTagValue(outMessage, TestReqID::name_, TestReqID::length_, msg.getTestID(), testIdLength);
+        auto st = addTagValue(outMessage, TestReqID::name_, TestReqID::length_, msg.getTestID().data(), testIdLength);
 
         if (st != MessageBuilder::UpdateStatus::SUCCESS)
             return false;

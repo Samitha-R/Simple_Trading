@@ -15,6 +15,7 @@ public:
     MsgBase() = default;
     MsgBase(MessageType type) : type_(type) {}
     MsgBase(MessageType type, MessageProtocol protocol) : type_(type), protocol_(protocol) {}
+    bool operator==(const MsgBase& other) const;
 public:
     MessageType getMessageType() const { return type_; }
     MessageProtocol getProtocol() const { return protocol_; }
@@ -29,25 +30,24 @@ class MessageHeader : public MsgBase
 public:
     MessageHeader() : MsgBase(MessageType::HEADER) { senderCompID_[0] = '\0'; targetCompID_[0] = '\0';}
     void reset();
+    bool operator==(const MessageHeader& other) const;
 public:
     void setTimeStamp(TimeStamp time) { timestamp_ = time; }
     TimeStamp getTimeStamp() const { return timestamp_; }
     void setMessageSeqNum(std::size_t msgSeqNum) {  msgSeqNum_ =  msgSeqNum; }
     std::size_t getMessageSeqNum() const { return msgSeqNum_; }
-    const char* getSenderCompID() const { return senderCompID_; }
-    char* getSenderCompID()  { return senderCompID_; }
-    const char* getTargetCompID()  const { return targetCompID_; }
-    char* getTargetCompID()  { return targetCompID_; }
-    std::size_t getSenderCompIDArrLength() { return 30; }
-    std::size_t getTargetCompIDArrLength() { return 30; }
+    const std::array<char, 30>& getSenderCompID() const { return senderCompID_; }
+    std::array<char, 30>& getSenderCompID()  { return senderCompID_; }
+    const std::array<char, 30>& getTargetCompID()  const { return targetCompID_; }
+    std::array<char, 30>& getTargetCompID()  { return targetCompID_; }
     void setTotalMsgSize(std::size_t size) { totalMsgSize_ = size; }
     std::size_t getTotalMsgSize() const { return totalMsgSize_;}
     void setBodyType(MessageType type) { bodyType_ = type; }
     MessageType getBodyType() const { return bodyType_; }
 private:
     std::size_t msgSeqNum_ = 0;
-    char senderCompID_[30];
-    char targetCompID_[30];
+    std::array<char, 30> senderCompID_;
+    std::array<char, 30> targetCompID_;
     TimeStamp timestamp_ = 0;
     std::size_t totalMsgSize_ = 0;
     MessageType bodyType_ = MessageType::UNDEFINED;
@@ -58,6 +58,7 @@ class MarketUpdate
 public:
     MarketUpdate(SymbolID id, UpdateAction updateAction, EntryType entryType, TimeStamp time, Price price, Volume volume, int position);
     MarketUpdate() = default;
+    bool operator==(const MarketUpdate& other) const = default;
     void setSymbolID(SymbolID id) { id_ = id; }
     SymbolID getSymbolID() const { return id_; }
     void setUpdateSeqNum(std::size_t updateSeq) { updateSeqNum_ = updateSeq;}
@@ -95,7 +96,8 @@ class MarketDataMessage : public MsgBase
 {
     friend std::ostream& operator<<(std::ostream& os, const MarketDataMessage& marketData);
 public:
-    MarketDataMessage(std::size_t numSymbols, const std::vector<SymbolID> &interestedSymbols);
+    MarketDataMessage(std::size_t numSymbols, const std::vector<SymbolID> &interestedSymbols);  
+    bool operator==(const MarketDataMessage& other) const = default;
     const SymbolMarketData& getFixMarketData(SymbolID id) const { return fixMarketData_[id]; }
     SymbolMarketData& getFixMarketData(SymbolID id) { return fixMarketData_[id]; }
     void addMarketData(const MarketUpdate& data) { fixMarketData_[data.getSymbolID()].push_back(data); }
@@ -113,6 +115,7 @@ class LogonMessage : public MsgBase
 public:
     void reset();
     LogonMessage() : MsgBase(MessageType::LOGON) {}
+    bool operator==(const LogonMessage& other) const = default;
     void setResetSeqNumFlag(ResetSeqNumFlag flag) { resetSeqNumFlag_ = flag; }
     ResetSeqNumFlag getResetSeqNumFlag() const { return resetSeqNumFlag_; }
     void setHeartBeatInterval(TimeStamp interval) { heartBtSecond_ = interval; }
@@ -138,13 +141,13 @@ class LogoutMessage : public MsgBase
 {
 public:
     LogoutMessage() { reason_[0] = '\0';}
+    bool operator==(const LogoutMessage& other) const;
 public:
     void reset() { reason_[0] = '\0';}
-    char* getReason() { return reason_; }
-    const char* getReason() const { return reason_; }
-    std::size_t getReasonArrLength() const { return 50; }
+    std::array<char,50>& getReason() { return reason_; }
+    const std::array<char,50>& getReason() const { return reason_; }
 private:
-    char reason_[50];
+    std::array<char,50> reason_;
 };
 
 class HeartBeatMessage : public MsgBase
@@ -152,12 +155,12 @@ class HeartBeatMessage : public MsgBase
 public:
     void reset() { testID_[0] = '\0'; }
     HeartBeatMessage() : MsgBase(MessageType::HEART_BEAT) { testID_[0] = '\0';}
-    char* getTestID() { return testID_; }
-    const char* getTestID() const { return testID_; }
-    std::size_t getTestIdArrLength() { return 30; }
-    std::size_t getTestIdLength() const { return strlen(testID_); }
+    bool operator==(const HeartBeatMessage& other) const;
+    std::array<char,50>& getTestID() { return testID_; }
+    const std::array<char,50>& getTestID() const { return testID_; }
+    std::size_t getTestIdLength() const { return strlen(testID_.data()); }
 private:
-    char testID_[30];
+    std::array<char,50> testID_;
 };
 
 class MarketDataRequestMessage : public MsgBase
@@ -194,6 +197,7 @@ class SnapshotMessage : public MsgBase
 friend std::ostream& operator<<(std::ostream& os, const SnapshotMessage& message);
 public:
     SnapshotMessage(std::size_t numEntries = 500) : MsgBase(MessageType::SNAPSHOT) { snapShotEntries_.reserve(500); }
+    bool operator==(const SnapshotMessage& other) const = default;
     void reset();
     void addSnapshotEntry(const MarketUpdate& entry) { snapShotEntries_.push_back(entry); }
     const std::vector<MarketUpdate>& getSnapshotEntries() const { return snapShotEntries_; }
@@ -250,6 +254,7 @@ friend std::ostream& operator<<(std::ostream& os, const ExecutionReportMessage& 
 public:
     void reset();
     ExecutionReportMessage() : MsgBase(MessageType::EXECUTION_REPORT) { brokerOrderId_[0] = '\0'; execId_[0] = '\0'; }
+    bool operator==(const ExecutionReportMessage& other) const;
     void setClientOrderID(std::size_t clientOrderID) { clientOrderID_ = clientOrderID; }
     void setOriginalClientOrderID(std::size_t originalClientOrderId) { originalClientOrderId_ = originalClientOrderId; }
     void setExecType(ExecType execType) { execType_ = execType; }
@@ -278,11 +283,11 @@ public:
     Volume getRemainingVolume() const { return remainingVolume_; }
     Volume getLastQuantity() const { return lastQuantity_; }
     std::array<char, 50>& getBrokerOrderId() { return brokerOrderId_; }
-    const char* getBrokerOrderId() const { return brokerOrderId_.data(); }
+    const std::array<char, 50>& getBrokerOrderId() const { return brokerOrderId_; }
     std::array<char, 50>& getExecId() { return execId_; }
-    const char* getExecId() const { return execId_.data(); }
+    const std::array<char, 50>& getExecId() const { return execId_; }
     std::array<char, 50>& getText() { return text_; }
-    const char* getText() const { return text_.data(); }
+    const std::array<char, 50>& getText() const { return text_; }
 private:
     std::size_t clientOrderID_ = 0;
     std::size_t originalClientOrderId_ = 0;
@@ -382,6 +387,7 @@ public:
     OrderCancelRejectMessage() : MsgBase(MessageType::ORDER_CANCEL_REJECT) { 
         originalBrokerOrderId_[0] = '\0';
     }
+    bool operator==(const OrderCancelRejectMessage& other) const;
     void setClientOrderID(std::size_t clientOrderId) { clientOrderID_ = clientOrderId; }
     void setOriginalClientOrderID(std::size_t originalClientOrderId) { originalClientOrderId_ = originalClientOrderId; }
     void setOrderStatus(OrderStatus orderStatus) { orderStatus_ = orderStatus; }
@@ -394,9 +400,9 @@ public:
     CxlRejResponseTo getResponseTo() const { return responseTo_; }
     CxlRejReason getReason() const { return reason_; }
     std::array<char, 50>& getOriginalBrokerOrderID() { return originalBrokerOrderId_; }
-    const char* getOriginalBrokerOrderID() const { return originalBrokerOrderId_.data(); }
+    const std::array<char, 50>& getOriginalBrokerOrderID() const { return originalBrokerOrderId_; }
     std::array<char, 50>& getText() { return text_; }
-    const char* getText() const { return text_.data(); }
+    const std::array<char, 50>& getText() const { return text_; }
 private:
     std::size_t clientOrderID_ = 0;
     std::size_t originalClientOrderId_ = 0;

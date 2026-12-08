@@ -161,6 +161,8 @@ const ParseStatus& FixMessageParser::parseBody()
             return parseLoginSuccess(reader_);
         case ::MessageType::HEART_BEAT:
             return parseHeartBeat(reader_);
+        case ::MessageType::LOGOUT:
+            return parseLogout(reader_);
         case ::MessageType::SNAPSHOT:
             return parseSnapshot(reader_);
         case ::MessageType::EXECUTION_REPORT:
@@ -204,14 +206,14 @@ const ParseStatus& FixMessageParser::parseHeaderTags(TagValueReader& reader_, Me
             }
             case SenderCompID::id_: {
 
-                if (!reader_.getValue(message.getSenderCompID(), message.getSenderCompIDArrLength())) {
+                if (!reader_.getValue(message.getSenderCompID().data(), message.getSenderCompID().size())) {
                     return tagValueReadError(tag);
                 }
                 break;
             }
             case TargetCompID::id_: {
                 
-                if (!reader_.getValue(message.getTargetCompID(),  message.getTargetCompIDArrLength())) {
+                if (!reader_.getValue(message.getTargetCompID().data(),  message.getTargetCompID().size())) {
                     return tagValueReadError(tag);
                 }
                 break;
@@ -466,7 +468,7 @@ const ParseStatus& FixMessageParser::parseLogout(TagValueReader &reader_)
         switch (tag) {
             case Text::id_: {
 
-                if (!reader_.getValue(logoutMessage_.getReason(), logoutMessage_.getReasonArrLength())) {
+                if (!reader_.getValue(logoutMessage_.getReason().data(), logoutMessage_.getReason().size())) {
                     return tagValueReadError(tag);
                 }
                 break;
@@ -493,7 +495,7 @@ const ParseStatus& FixMessageParser::parseHeartBeat(TagValueReader &reader_)
         switch (tag) {
             case TestReqID::id_: {
 
-                auto length = reader_.getValue(heartBeatMessage_.getTestID(), heartBeatMessage_.getTestIdArrLength());
+                auto length = reader_.getValue(heartBeatMessage_.getTestID().data(), heartBeatMessage_.getTestID().size());
 
                 if (!length) {
                     return tagValueReadError(tag);
@@ -510,6 +512,8 @@ const ParseStatus& FixMessageParser::parseHeartBeat(TagValueReader &reader_)
 const ParseStatus& FixMessageParser::parseSnapshot(TagValueReader &reader_)
 {
     snapshotMessage_.reset();
+    snapshotMessage_.setProtocol(protocol_);
+
     int tag;
     int numEntries;
     SymbolID id = NoSymbolID;
@@ -540,6 +544,12 @@ const ParseStatus& FixMessageParser::parseSnapshot(TagValueReader &reader_)
                 snapshotMessage_.setReqID(reqID);
                 break;
             }
+            case RptSeq::id_ : {
+                if (!reader_.getValue(rptSeq))
+                    return tagValueReadError(tag);
+
+                break;
+            }
             case NoEntries::id_ : {
 
                 if (!reader_.getValue(numEntries)) {
@@ -567,8 +577,8 @@ const ParseStatus& FixMessageParser::parseSnapshot(TagValueReader &reader_)
                     snapshotEntry.setTimestamp(headerMessage_.getTimeStamp());
 
                 snapshotEntry.setSymbolID(id);
+                snapshotEntry.setRptSeq(rptSeq);
                 snapshotMessage_.addSnapshotEntry(snapshotEntry);
-
                 break;
             }
             default:
@@ -642,6 +652,7 @@ const ParseStatus& FixMessageParser::parseSnapshotEntry(TagValueReader &reader_,
 const ParseStatus& FixMessageParser::parseExecutionReport(TagValueReader &reader)
 {
     executionReportMessage_.reset();
+    executionReportMessage_.setProtocol(protocol_);
 
     while (true) {
         int tag;
@@ -785,7 +796,8 @@ const ParseStatus& FixMessageParser::parseExecutionReport(TagValueReader &reader
 const ParseStatus& FixMessageParser::parseOrderCancelReject(TagValueReader &reader)
 {
     orderCancelRejectMessage_.reset();
-
+    orderCancelRejectMessage_.setProtocol(protocol_);
+    
     while (true) {
         int tag;
 
