@@ -140,7 +140,7 @@ private:
 class LogoutMessage : public MsgBase
 {
 public:
-    LogoutMessage() { reason_[0] = '\0';}
+    LogoutMessage() : MsgBase(MessageType::LOGOUT) { reason_[0] = '\0';}
     bool operator==(const LogoutMessage& other) const;
 public:
     void reset() { reason_[0] = '\0';}

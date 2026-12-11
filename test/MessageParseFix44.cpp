@@ -1,17 +1,4 @@
-#include <fcntl.h>
-#include <vector>
-#include <cstdio>
-#include <cstring>
-#include "StrategyEngine.h"
-#include "BinaryLogger.h"
 #include "FixMessageParser.h"
-#include "FixMessageBuilder.h"
-#include "Gateway.h"
-#include "FeedHandler.h"
-#include "Decimal.h"
-#include "BrokerProfile.h"
-#include "ExecutionEngine.h"
-#include "MeanReversion.h"
 
 int main() {
 

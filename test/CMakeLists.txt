@@ -11,10 +11,15 @@ set_target_properties(quickfix PROPERTIES
     IMPORTED_LOCATION "/home/samitha/Projects/quickfix/lib/libquickfix.so"
     INTERFACE_INCLUDE_DIRECTORIES "/home/samitha/Projects/quickfix/include"
 )
-
+#target_link_libraries(MessageParseFix44 PRIVATE network util strategy message log market execution gateway)
+#target_include_directories(MessageParseFix44 PUBLIC ${PROJECT_SOURCE_DIR}/network ${PROJECT_SOURCE_DIR}/util ${PROJECT_SOURCE_DIR}/strategy ${PROJECT_SOURCE_DIR}/message ${PROJECT_SOURCE_DIR}/log ${PROJECT_SOURCE_DIR}/market ${PROJECT_SOURCE_DIR}/execution ${PROJECT_SOURCE_DIR}/gateway)
 add_executable(MessageParseFix44 MessageParseFix44.cpp)
-target_include_directories(MessageParseFix44 PUBLIC ${PROJECT_SOURCE_DIR}/network ${PROJECT_SOURCE_DIR}/util ${PROJECT_SOURCE_DIR}/strategy ${PROJECT_SOURCE_DIR}/message ${PROJECT_SOURCE_DIR}/log ${PROJECT_SOURCE_DIR}/market ${PROJECT_SOURCE_DIR}/execution ${PROJECT_SOURCE_DIR}/gateway
-)
-target_link_libraries(MessageParseFix44 PRIVATE network util strategy message log market execution gateway)
+target_include_directories(MessageParseFix44 PUBLIC ${PROJECT_SOURCE_DIR}/util ${PROJECT_SOURCE_DIR}/message)
+target_link_libraries(MessageParseFix44 PRIVATE util message)
 add_test(NAME MessageParseFix44 COMMAND MessageParseFix44)
+
+add_executable(MessageBuilderFix44 MessageBuilderFix44.cpp)
+target_include_directories(MessageBuilderFix44 PUBLIC ${PROJECT_SOURCE_DIR}/util ${PROJECT_SOURCE_DIR}/message)
+target_link_libraries(MessageBuilderFix44 PRIVATE util message)
+add_test(NAME MessageBuilderFix44 COMMAND MessageBuilderFix44)
 

@@ -145,6 +145,12 @@ bool MessageBuilder::addDataToOutMsg(const OrderCancelMessage& msg, OutMessage& 
     return addDataToOutMsgTmp(msg, outMessage, id, targetId);
 }
 
+bool MessageBuilder::addDataToOutMsg(const LogoutMessage& msg, OutMessage& outMessage, std::string_view id, std::string_view targetId)
+{
+    return addDataToOutMsgTmp(msg, outMessage, id, targetId);
+}
+
+
 void MessageBuilder::printOutMessage(const OutMessage& outMessage, std::ostream& os)
 {
     for (std::size_t i = 0; i < outMessage.dataSize_; ++i) {
@@ -461,6 +467,21 @@ bool MessageBuilder::addDataToOutMsg(const OrderCancelMessage& msg, OutMessage& 
     return true;
 }
 
+bool MessageBuilder::addDataToOutMsg(const LogoutMessage& msg, OutMessage& outMessage)
+{
+    auto& reason = msg.getReason();
+    auto len = strlen(reason.data());
+
+    if (len > 0) {
+        auto st = addTagValue(outMessage, Text::name_, Text::length_, reason.data(), len);
+
+        if (st != MessageBuilder::UpdateStatus::SUCCESS)
+            return false;
+    }
+    
+    return true;
+}
+
 bool MessageBuilder::finalizeOutMessage(OutMessage& outMessage, std::size_t seqNum)
 {
     char seqNumStrTmp[30]; // Assuming that the maximum length of the sequence number string will not exceed 30 characters
@@ -475,7 +496,8 @@ bool MessageBuilder::finalizeOutMessage(OutMessage& outMessage, std::size_t seqN
 
     std::memcpy(numStartPtr, seqNumStrTmp, numLength);
 
-    auto now = std::chrono::system_clock::now();
+    auto now = (testModeTime_ == std::chrono::system_clock::time_point()) ? std::chrono::system_clock::now() : testModeTime_;
+
     auto timestartPtr = outMessage.buffer_.data() + outMessage.timeStampPos_ + SendingTime::length_ + 1;
     auto timeEndPtr= timestartPtr + timeStampPlaceHolder_.length();
 

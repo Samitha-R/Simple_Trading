@@ -24,8 +24,10 @@ public:
     bool addDataToOutMsg(const NewOrderSingleMessage& msg, OutMessage& outMessage, std::string_view id, std::string_view targetId);
     bool addDataToOutMsg(const OrderReplaceMessage& msg, OutMessage& outMessage, std::string_view id, std::string_view targetId);
     bool addDataToOutMsg(const OrderCancelMessage& msg, OutMessage& outMessage, std::string_view id, std::string_view targetId);
+    bool addDataToOutMsg(const LogoutMessage& msg, OutMessage& outMessage, std::string_view id, std::string_view targetId);
     bool finalizeOutMessage(OutMessage& outMessage, std::size_t seqNum);
     void printOutMessage(const OutMessage& outMessage, std::ostream& os);
+    void setTestModeTime(std::chrono::system_clock::time_point testModeTime) { testModeTime_ = testModeTime; }
 private:
     UpdateStatus addTagValue(OutMessage& msg, const char* tag, std::size_t tagLength, const char* value, std::size_t valueLength);
     template<typename T> UpdateStatus addTagValue(OutMessage& msg, const char* tag, std::size_t tagLength, T value);
@@ -40,6 +42,7 @@ private:
     bool addDataToOutMsg(const NewOrderSingleMessage& msg, OutMessage& outMessage);
     bool addDataToOutMsg(const OrderReplaceMessage& msg, OutMessage& outMessage);
     bool addDataToOutMsg(const OrderCancelMessage& msg, OutMessage& outMessage);
+    bool addDataToOutMsg(const LogoutMessage& msg, OutMessage& outMessage);
 private:
     TimeStampAccuracy timeAccuracy_;
     std::string seqNumPlaceHolder_;
@@ -47,6 +50,7 @@ private:
     std::string timeStampPlaceHolder_;
     const TradeSymbols& symbols_;
     MessageProtocol protocol_ = MessageProtocol::FIX44;
+    std::chrono::system_clock::time_point testModeTime_;
 };
 
 template<typename T> bool MessageBuilder::addDataToOutMsgTmp(const T& msg, OutMessage &outMessage, std::string_view id, std::string_view targetId)
