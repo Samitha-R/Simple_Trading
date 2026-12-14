@@ -23,3 +23,7 @@ target_include_directories(MessageBuilderFix44 PUBLIC ${PROJECT_SOURCE_DIR}/util
 target_link_libraries(MessageBuilderFix44 PRIVATE util message)
 add_test(NAME MessageBuilderFix44 COMMAND MessageBuilderFix44)
 
+add_executable(Liquidity Liquidity.cpp)
+target_include_directories(Liquidity PUBLIC ${PROJECT_SOURCE_DIR}/util)
+target_link_libraries(Liquidity PRIVATE util)
+add_test(NAME Liquidity COMMAND Liquidity)

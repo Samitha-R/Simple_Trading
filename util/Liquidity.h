@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <vector>
+#include <array>
 #include "TypeDef.h"
 #include "CommonUtils.h"
 
@@ -44,7 +45,7 @@ public:
     int getTickSize() const { return tickSize_; }
     const LiquidityInfo& operator[](unsigned int index) const { return volumes_[index ]; }
     LiquidityInfo& operator[](unsigned int index) { return volumes_[index]; }
-    Price getPriceAt(unsigned int index) const { return startIndexPrice_ + Price(index * tickSize_ * static_cast<int>(type)); }
+    Price getPriceAt(unsigned int index) const { return startIndexPrice_ + Price(static_cast<int>(index) * tickSize_ * static_cast<int>(type)); }
 private:
     Price startIndexPrice_ = NoPrice;
     int tickSize_ = 1;

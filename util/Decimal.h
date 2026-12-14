@@ -36,7 +36,7 @@ template <std::integral V, unsigned int D> class Decimal
 public:
     using ValueType = V;
     static constexpr unsigned int DecimalPlaces = D;
-    constexpr Decimal(std::size_t value = 0) : value_(value) {}
+    constexpr Decimal(V value = 0) : value_(value) {}
     Decimal(const Decimal<V,D>& d) = default;
     template <std::integral V2, unsigned int D2>  Decimal(const Decimal<V2,D2>& d);
     template <std::integral N> Decimal<V,D>& operator*=(N n);
