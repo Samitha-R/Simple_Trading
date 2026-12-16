@@ -26,11 +26,11 @@ public:
     void registerForOrderManagerEvent(Subscriber subscriber);
     Price calculateCommission(Price sharePrice, int numShares, OrderSide side);
     Price calculateCost(Price sharePrice, int numShares, OrderSide side);
-    void handleEvent(const SingleOrderEvent& order);
-    void handleEvent(const ExecutionReportEvent& event);
-    void handleEvent(const OrderCancelRejectEvent& event);
-    void handleEvent(const CancelOrderEvent& event);
-    void handleEvent(const EditOrderEvent& event);
+    std::size_t handleEvent(const SingleOrderEvent& order);
+    bool handleEvent(const ExecutionReportEvent& event);
+    bool handleEvent(const OrderCancelRejectEvent& event);
+    std::size_t handleEvent(const CancelOrderEvent& event);
+    std::size_t handleEvent(const EditOrderEvent& event);
 private:
     bool isOrderRateWithinLimit();
     template<typename T> void notifyOrderManagerEventListners(const T& event);

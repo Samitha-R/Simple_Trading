@@ -347,6 +347,7 @@ bool OrderManager::handleEditOrderAckEvent(const ExecutionReportMessage& msg)
     order->setTimeInForce(order->getNewTimeInForce());
     order->removeStatus(OrderStatus::PENDING_REPLACE);
     orderIDVsEntryMap_[order->getOrderId()] = orderEntryEnd_; // remove entry for original order
+    order->orderId(clientOrderID);
     OrderStatusEvent statusEvent(order->getStrategyId(), order->getStrategyOrderId(), order->getOrderId(), order->getPrice(), order->getOrderVolume(), order->getFilledVolume(), order->getStatus());
     notifyOrderManagerEventListners(statusEvent);
     return true;

@@ -66,7 +66,7 @@ private:
 class BinaryLogger
 {
 public:
-    BinaryLogger(std::string_view filePrefix, std::size_t msgQueueSize = 10000);
+    BinaryLogger(std::string_view filePrefix, std::size_t msgQueueSize = 4096);
     ~BinaryLogger();
     template<ValidLogMessage T> void registerLogMessage(LogMessageType type);
     void setLogDiectory(std::string_view logDirectory) { logDirectory_ = logDirectory; }

@@ -27,3 +27,9 @@ add_executable(Liquidity Liquidity.cpp)
 target_include_directories(Liquidity PUBLIC ${PROJECT_SOURCE_DIR}/util)
 target_link_libraries(Liquidity PRIVATE util)
 add_test(NAME Liquidity COMMAND Liquidity)
+
+add_executable(OrderManagerTest1 OrderManagerTest1.cpp)
+target_include_directories(OrderManagerTest1 PUBLIC ${PROJECT_SOURCE_DIR}/util ${PROJECT_SOURCE_DIR}/execution ${PROJECT_SOURCE_DIR}/gateway ${PROJECT_SOURCE_DIR}/log)
+target_link_libraries(OrderManagerTest1 PRIVATE util execution gateway log)
+add_test(NAME OrderManagerTest1 COMMAND OrderManagerTest1
+)

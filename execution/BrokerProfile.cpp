@@ -67,27 +67,28 @@ bool BrokerProfile::isOrderRateWithinLimit()
     return (orderTimestamps_.count() < maxOrdersPerSec_);
 }
 
-void BrokerProfile::handleEvent(const SingleOrderEvent& order)
+std::size_t BrokerProfile::handleEvent(const SingleOrderEvent& order)
 {
     if (!isOrderRateWithinLimit()) {
         // Reject order due to rate limit
         OrderStatusEvent statusEvent(order.getStrategyID(), order.getStrategyOrderID(), 0, order.getOrderPrice(), order.getOrderVolume(), 0, static_cast<int>(OrderStatus::REJECTED));
         statusEvent.setOrderFailureReason(OrderFailureReason::ORDER_RATE_LIMIT_EXCEEDED);
         notifyOrderManagerEventListners(statusEvent);
-        return;
+        return 0;
     }
 
     auto orderID = orderManager_.handleEvent(order);
 
     if (!orderID)
-        return;
+        return orderID;
     
     NewOrderSingleMessage newOrderMsg(orderID, order.getSymbolID(), order.getSide(), std::chrono::system_clock::now(), order.getOrderVolume(), order.getOrderPrice(), order.getOrderType(), order.getTimeInForce());
     executionGateway_.addMessageToSend(id_, newOrderMsg);
     orderTimestamps_.push(std::chrono::steady_clock::now());
+    return orderID;
 }
 
-void BrokerProfile::handleEvent(const CancelOrderEvent& event)
+std::size_t BrokerProfile::handleEvent(const CancelOrderEvent& event)
 {
     if (!isOrderRateWithinLimit()) {
         // Reject order due to rate limit
@@ -97,27 +98,28 @@ void BrokerProfile::handleEvent(const CancelOrderEvent& event)
             OrderReplaceFailureEvent replaceFailureEvent(event.getStrategyID(), event.getStrategyOrderID(), event.getOrderId(), OrderFailureReason::ORDER_NOT_IN_BOOK);
             notifyOrderManagerEventListners(replaceFailureEvent);
 
-            return;
+            return 0;
         }
 
         OrderReplaceFailureEvent replaceFailureEvent(originalOrder->getStrategyId(), originalOrder->getStrategyOrderId(), originalOrder->getOrderId(), OrderFailureReason::ORDER_RATE_LIMIT_EXCEEDED);
         notifyOrderManagerEventListners(replaceFailureEvent);
 
-        return;
+        return 0;
     }
 
     auto orderID = orderManager_.handleEvent(event);
 
     if (!orderID)
-        return;
+        return orderID;
  
     auto originalOrder = orderManager_.getOrderEntry(event.getOrderId());
     OrderCancelMessage cancelMessage(orderID, event.getOrderId(), originalOrder->getBrokerOrderId().data(), originalOrder->getSymbolId(), originalOrder->getSide(), originalOrder->getOrderVolume(), std::chrono::system_clock::now());
     executionGateway_.addMessageToSend(id_, cancelMessage);
     orderTimestamps_.push(std::chrono::steady_clock::now());
+    return orderID;
 }
 
-void BrokerProfile::handleEvent(const EditOrderEvent& event)
+std::size_t BrokerProfile::handleEvent(const EditOrderEvent& event)
 {
     if (!isOrderRateWithinLimit()) {
         // Reject order due to rate limit
@@ -128,19 +130,19 @@ void BrokerProfile::handleEvent(const EditOrderEvent& event)
             OrderReplaceFailureEvent replaceFailureEvent(event.getStrategyID(), event.getStrategyOrderID(), event.getOrderId(), OrderFailureReason::ORDER_NOT_IN_BOOK);
             notifyOrderManagerEventListners(replaceFailureEvent);
 
-            return;
+            return 0;
         }
 
         OrderReplaceFailureEvent replaceFailureEvent(originalOrder->getStrategyId(), originalOrder->getStrategyOrderId(), originalOrder->getOrderId(), OrderFailureReason::ORDER_RATE_LIMIT_EXCEEDED);
         notifyOrderManagerEventListners(replaceFailureEvent);
 
-        return;
+        return 0;
     }
 
     auto orderID = orderManager_.handleEvent(event);
 
     if (!orderID)
-        return;
+        return orderID;
 
     auto originalOrder = orderManager_.getOrderEntry(event.getOrderId());
     
@@ -150,16 +152,17 @@ void BrokerProfile::handleEvent(const EditOrderEvent& event)
     replaceMessage.setStopPrice(originalOrder->getNewStopPrice());
     executionGateway_.addMessageToSend(id_, replaceMessage);
     orderTimestamps_.push(std::chrono::steady_clock::now());
+    return orderID;
 }
 
-void BrokerProfile::handleEvent(const ExecutionReportEvent& event)
+bool BrokerProfile::handleEvent(const ExecutionReportEvent& event)
 {
-    orderManager_.handleEvent(event);
+    return orderManager_.handleEvent(event);
 }
 
-void BrokerProfile::handleEvent(const OrderCancelRejectEvent& event)
+bool BrokerProfile::handleEvent(const OrderCancelRejectEvent& event)
 {
-     orderManager_.handleEvent(event);
+    return orderManager_.handleEvent(event);
 }
 
 Price BrokerProfile::calculateCommission(Price sharePrice, int numShares, OrderSide side)
