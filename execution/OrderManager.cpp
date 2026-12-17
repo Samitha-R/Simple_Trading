@@ -283,6 +283,7 @@ bool OrderManager::handleCanceledOrder(const ExecutionReportMessage& msg)
     if (!order)
         return false;
 
+    order->setStatus(OrderStatus::CANCELED);
     auto cancelledVolume = order->getOrderVolume() - order->getFilledVolume();
 
     pendingCancellations_[static_cast<std::size_t>(order->getSide())] -= cancelledVolume;
@@ -298,6 +299,8 @@ bool OrderManager::handleCanceledOrder(const ExecutionReportMessage& msg)
     brokerProfile_.creditBalance(costForUnfilledVolume);
     emitBrokerStatus();
     emitSymbolStatus(symbolStates_[order->getSymbolId()]);
+    OrderStatusEvent statusEvent(order->getStrategyId(), order->getStrategyOrderId(), order->getOrderId(), order->getPrice(), order->getOrderVolume(), order->getFilledVolume(), order->getStatus());
+    notifyOrderManagerEventListners(statusEvent);
     return true;
 }
 
