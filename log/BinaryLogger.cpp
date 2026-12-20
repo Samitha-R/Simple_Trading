@@ -22,11 +22,19 @@ bool writeFull(int fd, char *buffer, size_t size) {
     return true;
 }
 
-BinaryLogger::BinaryLogger(std::string_view filePrefix ,std::size_t msgQueueSize) : filePrefix_(filePrefix),
+BinaryLogger::BinaryLogger(std::string_view filePrefix, std::size_t msgQueueSize, std::size_t maxSize, std::size_t batchWriteSize) : 
+                   filePrefix_(filePrefix), 
+                   maxSize_(maxSize),
+                   batchWriteSize_(batchWriteSize),
                    messageReaderList_(static_cast<int>(LogMessageType::COUNT)),
                    msgQueueSize_(msgQueueSize),
                    messageQueue_(msgQueueSize) {
-                   logCount_.store(0);
+                    if (maxSize_ < BinaryLogMessage::maxDataSize_ * 2)
+                        throw std::invalid_argument("file size should be greater than two bunary messages");
+                    
+                    if ((batchWriteSize_ < BinaryLogMessage::maxDataSize_) || (batchWriteSize_ > maxSize_))
+                        throw std::invalid_argument("batch write size should be greater than a binary message size and less than max file size");
+                        logCount_.store(0);
                    }
 
 bool BinaryLogger::init()
@@ -70,7 +78,7 @@ bool BinaryLogger::init()
     registerLogMessage<ImidiateSessionClosed>(LogMessageType::IMIDIATE_SESSION_CLOSED);
     registerLogMessage<LogonSuccess>(LogMessageType::LOGON_SUCCESS);
     registerLogMessage<LogonFailed>(LogMessageType::LOGON_FAILED);
-    registerLogMessage<LogonMessageSendingFailed>(LogMessageType::LOGON_MESSAGE_SEINDING_FAILED);
+    registerLogMessage<LogonMessageSendingFailed>(LogMessageType::LOGON_MESSAGE_SENDING_FAILED);
     registerLogMessage<InputRingBufferOverflow>(LogMessageType::INPUT_RING_BUFFER_OVERFLOW);
     registerLogMessage<MessageParseError>(LogMessageType::MESSAGE_PARSE_ERROR);
     registerLogMessage<HighMissingMessageCount>(LogMessageType::HIGH_MISSING_MESSAGE_COUNT);
@@ -93,25 +101,30 @@ bool BinaryLogger::start()
 
 void BinaryLogger::exec()
 {
+
     BinaryLogMessage msg;
-    while (!stop_.load(std::memory_order_acquire)) {
-        auto logCount = logCount_.load(std::memory_order_acquire);
+
+    while (true) {
         auto *slot = messageQueue_.getReadSlot();
 
-        while (!slot) {
-            logCount_.wait(logCount, std::memory_order_acquire);
+        if (!slot) {
 
-            if (stop_) {
-                fileWriter_->closeFile();
-                return;
+            if (stop_.load(std::memory_order_acquire)) {
+                break;
             }
 
-            slot = messageQueue_.getReadSlot();
+            auto logCount = logCount_.load(std::memory_order_acquire);
+            logCount_.wait(logCount, std::memory_order_acquire);
+            continue;
         }
 
         msg  = slot->getData();
         messageQueue_.setReadComplete(slot);
-        fileWriter_->write(msg);
+
+        if (!fileWriter_->write(msg)) {
+            std::cout << "Write to file failed. exist log thread." << std::endl;
+            break;
+        }
     }
     fileWriter_->closeFile();
 }
@@ -214,7 +227,7 @@ bool BinaryLogFileWriter::write(const BinaryLogMessage& msg)
 {
     auto newBufferSize = currentBufferSize_ + msg.dataSize_ + sizeof(msg.dataSize_);
     auto bufferOverflow = newBufferSize > buffer_.size();
-    auto fileSizeReached = currentFileSize_ + newBufferSize + sizeof(FileEndLog) + sizeof(msg.dataSize_) > maxFileSize_;
+    auto fileSizeReached = (currentFileSize_ + newBufferSize + sizeof(FileEndLog) + sizeof(msg.dataSize_)) > maxFileSize_;
 
     if (bufferOverflow || fileSizeReached) {
 
@@ -226,6 +239,7 @@ bool BinaryLogFileWriter::write(const BinaryLogMessage& msg)
         }
 
         currentFileSize_ += currentBufferSize_;
+        currentBufferSize_ = 0;
 
         if (fileSizeReached) {
 
@@ -237,8 +251,6 @@ bool BinaryLogFileWriter::write(const BinaryLogMessage& msg)
 
             currentFileSize_ = 0;
         }
-
-        currentBufferSize_ = 0;
 
     }
 

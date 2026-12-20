@@ -19,7 +19,7 @@ enum class LogMessageType : uint32_t
     MESSAGE_BUILDING_FAILED,
     LOGON_SUCCESS,
     LOGON_FAILED,
-    LOGON_MESSAGE_SEINDING_FAILED,
+    LOGON_MESSAGE_SENDING_FAILED,
     INPUT_RING_BUFFER_OVERFLOW,
     MESSAGE_PARSE_ERROR,
     HIGH_MISSING_MESSAGE_COUNT,
@@ -32,15 +32,12 @@ enum class LogMessageType : uint32_t
 
 using MessageLengthType = std::size_t;
 
-inline auto getCurrentTimeStamp() {
-    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-}
-
 class SessionCreated
 {
 public:
-    SessionCreated() { hostName_[HostNameMaxSize -1] = '\0';}
-    SessionCreated(SessionIDType id, PortType port, std::string_view hostName);
+    SessionCreated() { hostName_[0] = '\0';}
+    SessionCreated(SessionIDType id, PortType port, std::string_view hostName, std::chrono::system_clock::time_point = std::chrono::system_clock::now());
+    bool operator==(const SessionCreated& other) const = default;
     LogMessageType getType() const { return type_; }
     TimeStamp getTimeStamp() const { return time_; }
     SessionIDType getSessionID() const { return id_; }
@@ -58,7 +55,8 @@ class SessionConnected
 {
 public:
     SessionConnected() = default;
-    SessionConnected(SessionIDType id) : time_(getCurrentTimeStamp()), id_(id) {}
+    SessionConnected(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
+    bool operator==(const SessionConnected& other) const = default;
     LogMessageType getType() const { return type_; }
     TimeStamp getTimeStamp() const { return time_; }
     SessionIDType getSessionID() const { return id_; }
@@ -72,7 +70,8 @@ class SessionConnecting
 {
 public:
     SessionConnecting() = default;
-    SessionConnecting(SessionIDType id) : time_(getCurrentTimeStamp()), id_(id) {}
+    SessionConnecting(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
+    bool operator==(const SessionConnecting& other) const = default;
     LogMessageType getType() const { return type_; }
     TimeStamp getTimeStamp() const { return time_; }
     SessionIDType getSessionID() const { return id_; }
@@ -86,7 +85,8 @@ class SessionDisconnected
 {
 public:
     SessionDisconnected() = default;
-    SessionDisconnected(SessionIDType id) : time_(getCurrentTimeStamp()), id_(id) {}
+    SessionDisconnected(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
+    bool operator==(const SessionDisconnected& other) const = default;
     LogMessageType getType() const { return type_; }
     TimeStamp getTimeStamp() const { return time_; }
     SessionIDType getSessionID() const { return id_; }
@@ -100,7 +100,8 @@ class OutgoingSlotUnavailable
 {
 public:
     OutgoingSlotUnavailable() = default;
-    OutgoingSlotUnavailable(SessionIDType id) : time_(getCurrentTimeStamp()), id_(id) {}
+    OutgoingSlotUnavailable(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
+    bool operator==(const OutgoingSlotUnavailable& other) const = default;
     LogMessageType getType() const { return type_; }
     TimeStamp getTimeStamp() const { return time_; }
     SessionIDType getSessionID() const { return id_; }
@@ -114,7 +115,8 @@ class MessageBuildingFailed
 {
 public:
     MessageBuildingFailed() = default;
-    MessageBuildingFailed(SessionIDType id) : time_(getCurrentTimeStamp()), id_(id) {}
+    MessageBuildingFailed(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
+    bool operator==(const MessageBuildingFailed& other) const = default;
     LogMessageType getType() const { return type_; }
     TimeStamp getTimeStamp() const { return time_; }    
     SessionIDType getSessionID() const { return id_; }
@@ -128,7 +130,8 @@ class ImidiateSessionClosed
 {
 public:
     ImidiateSessionClosed() = default;
-    ImidiateSessionClosed(SessionIDType id) : time_(getCurrentTimeStamp()), id_(id) {}
+    ImidiateSessionClosed(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
+    bool operator==(const ImidiateSessionClosed& other) const = default;
     LogMessageType getType() const { return type_; }
     TimeStamp getTimeStamp() const { return time_; }
     SessionIDType getSessionID() const { return id_; }
@@ -142,7 +145,8 @@ class LogonSuccess
 {
 public:
     LogonSuccess() = default;
-    LogonSuccess(SessionIDType id) : time_(getCurrentTimeStamp()), id_(id) {}
+    LogonSuccess(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
+    bool operator==(const LogonSuccess& other) const = default;
     LogMessageType getType() const { return type_; }
     TimeStamp getTimeStamp() const { return time_; }
     SessionIDType getSessionID() const { return id_; }
@@ -156,7 +160,8 @@ class LogonFailed
 {
 public:
     LogonFailed() = default;
-    LogonFailed(SessionIDType id) : time_(getCurrentTimeStamp()), id_(id) {}
+    LogonFailed(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
+    bool operator==(const LogonFailed& other) const = default;
     LogMessageType getType() const { return type_; }
     TimeStamp getTimeStamp() const { return time_; }
     SessionIDType getSessionID() const { return id_; }
@@ -170,12 +175,13 @@ class LogonMessageSendingFailed
 {
 public:
     LogonMessageSendingFailed() = default;
-    LogonMessageSendingFailed(SessionIDType id) : time_(getCurrentTimeStamp()), id_(id) {}
+    LogonMessageSendingFailed(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
+    bool operator==(const LogonMessageSendingFailed& other) const = default;
     LogMessageType getType() const { return type_; }
     TimeStamp getTimeStamp() const { return time_; }
     SessionIDType getSessionID() const { return id_; }
 private:
-    LogMessageType type_ = LogMessageType::LOGON_MESSAGE_SEINDING_FAILED;
+    LogMessageType type_ = LogMessageType::LOGON_MESSAGE_SENDING_FAILED;
     TimeStamp time_ = 0;
     SessionIDType id_ = 0;
 };
@@ -184,7 +190,8 @@ class InputRingBufferOverflow
 {
 public:
     InputRingBufferOverflow() = default;
-    InputRingBufferOverflow(SessionIDType id) : time_(getCurrentTimeStamp()), id_(id) {}
+    InputRingBufferOverflow(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
+    bool operator==(const InputRingBufferOverflow& other) const = default;
     LogMessageType getType() const { return type_; }
     TimeStamp getTimeStamp() const { return time_; }
     SessionIDType getSessionID() const { return id_; }
@@ -198,7 +205,8 @@ class MessageParseError
 {
 public:
     MessageParseError() = default;
-    MessageParseError(SessionIDType id) : time_(getCurrentTimeStamp()), id_(id) {}
+    MessageParseError(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
+    bool operator==(const MessageParseError& other) const = default;
     LogMessageType getType() const { return type_; }
     TimeStamp getTimeStamp() const { return time_; }
     SessionIDType getSessionID() const { return id_; }
@@ -212,7 +220,8 @@ class HighMissingMessageCount
 {
 public:
     HighMissingMessageCount() = default;
-    HighMissingMessageCount(SessionIDType id) : time_(getCurrentTimeStamp()), id_(id) {}
+    HighMissingMessageCount(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
+    bool operator==(const HighMissingMessageCount& other) const = default;
     LogMessageType getType() const { return type_; }
     TimeStamp getTimeStamp() const { return time_; }
     SessionIDType getSessionID() const { return id_; }
@@ -226,7 +235,8 @@ class InputMessageDoesNotFitInGapBuffer
 {
 public:
     InputMessageDoesNotFitInGapBuffer() = default;
-    InputMessageDoesNotFitInGapBuffer(SessionIDType id) : time_(getCurrentTimeStamp()), id_(id) {}
+    InputMessageDoesNotFitInGapBuffer(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
+    bool operator==(const InputMessageDoesNotFitInGapBuffer& other) const = default;
     LogMessageType getType() const { return type_; }
     TimeStamp getTimeStamp() const { return time_; }
     SessionIDType getSessionID() const { return id_; }
@@ -240,7 +250,8 @@ class MarketDataRequestSendingFailed
 {
 public:
     MarketDataRequestSendingFailed() = default;
-    MarketDataRequestSendingFailed(SessionIDType id) : time_(getCurrentTimeStamp()), id_(id) {}
+    MarketDataRequestSendingFailed(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
+    bool operator==(const MarketDataRequestSendingFailed& other) const = default;
     LogMessageType getType() const { return type_; }
     TimeStamp getTimeStamp() const { return time_; }
     SessionIDType getSessionID() const { return id_; }
@@ -254,26 +265,44 @@ class FileEndLog
 {
 public:
     FileEndLog() = default;
+    bool operator==(const FileEndLog& other) const = default;
     LogMessageType getType() const { return type_; }
-    static FileEndLog make();
 private:
     LogMessageType type_ = LogMessageType::FILE_END;
 };
 
 template<typename T> class BinaryMessageReaderImpl;
 
-class StringLog
+template<std::size_t ArrSize> class TemplateStringLog
 {
-    friend  class BinaryMessageReaderImpl<StringLog>;
+    friend  class BinaryMessageReaderImpl<TemplateStringLog<ArrSize>>;
 public:
-    void setMessage(std::string_view msg);
+    TemplateStringLog() {}
+    TemplateStringLog(std::string_view msg, std::chrono::system_clock::time_point time = std::chrono::system_clock::now());
+    bool operator==(const TemplateStringLog& other) const
+    {
+        return (time_ == other.time_) && (msgSize_ == other.msgSize_) && (strcmp(message_, other.message_) == 0);
+    }
     LogMessageType getType() const { return type_; }
     MessageLengthType getMessageSize() const { return msgSize_; }
     std::string_view getMessage() const { return std::string_view(message_, msgSize_); }
+    TimeStamp getTime() const { return time_; }
 private:
     LogMessageType type_ = LogMessageType::STRING_MESSAGE;
+    TimeStamp time_ = 0;
     MessageLengthType msgSize_ = 0;
-    char message_[1012];
+    char message_[ArrSize];
 };
+
+template<std::size_t ArrSize> TemplateStringLog<ArrSize>::TemplateStringLog(std::string_view msg, std::chrono::system_clock::time_point time) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count())
+{
+        if (msg.length() >= ArrSize)
+            throw std::invalid_argument("size of message larger or equal to array size");
+        std::memcpy(message_, msg.data(), msg.size());
+        message_[msg.size()] = '\0';
+        msgSize_ = msg.size() + 1;
+}
+
+using StringLog = TemplateStringLog<512>;
 
 #endif

@@ -66,7 +66,7 @@ private:
 class BinaryLogger
 {
 public:
-    BinaryLogger(std::string_view filePrefix, std::size_t msgQueueSize = 4096);
+    BinaryLogger(std::string_view filePrefix, std::size_t msgQueueSize = 1024 * 4, std::size_t maxSize = 1024 * 1024, std::size_t batchWriteSize = 1024 * 10);
     ~BinaryLogger();
     template<ValidLogMessage T> void registerLogMessage(LogMessageType type);
     void setLogDiectory(std::string_view logDirectory) { logDirectory_ = logDirectory; }
@@ -74,7 +74,7 @@ public:
     bool start();
     void stop();
     std::unique_ptr<BinaryLogFileReader> getLogFileReader(std::string_view fileName);
-    void setFileMaxSizeBytes(std::size_t maxSize) { maxSize_ = maxSize; }
+    void setFileMaxSizeBytes(std::size_t maxSize) { if (maxSize > BinaryLogMessage::maxDataSize_* 2) maxSize_ = maxSize; }
     void setBatchWriteSizeBytes(std::size_t size) {batchWriteSize_= size; }
 
     std::string_view getFilePrefix() const { return filePrefix_;  }
@@ -85,8 +85,8 @@ private:
     void exec();
 private:
     std::string filePrefix_;
-    std::size_t maxSize_ = 102400; //100MB
-    std::size_t batchWriteSize_ = 102400; //10KB
+    std::size_t maxSize_;
+    std::size_t batchWriteSize_;
     std::unique_ptr<BinaryLogFileWriter> fileWriter_;
     std::vector<std::unique_ptr<BinaryMessageReader>> messageReaderList_;
     std::string logDirectory_;
@@ -133,10 +133,13 @@ template<> inline void convertToBinaryLogMessage<StringLog>(const StringLog& msg
 {
     auto type = msg.getType();
     auto length = msg.getMessageSize();
-    logMsg.dataSize_ = sizeof(type) + sizeof(length) + length;
+    auto time = msg.getTime();
+    logMsg.dataSize_ = sizeof(type) + sizeof(time) + sizeof(length) + length;
     auto charrArray = logMsg.data_;
     memcpy(charrArray, &type, sizeof(type));
     charrArray += sizeof(type);
+    memcpy(charrArray, &time, sizeof(time));
+    charrArray += sizeof(time);
     memcpy(charrArray, &length, sizeof(length));
     charrArray += sizeof(length);
     memcpy(charrArray, msg.getMessage().data(), length);

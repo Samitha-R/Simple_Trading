@@ -3,73 +3,60 @@
 
 #include <memory>
 #include <atomic>
+#include <vector>
+#include "CommonUtils.h"
 
 template<typename T> class SWSRNoOverWriteRingBuffer {
 public:
     SWSRNoOverWriteRingBuffer(std::size_t size);
-    ~SWSRNoOverWriteRingBuffer();
     bool write(const T &data);
     bool read(T &data);
     bool empty();
 
-private:
-    inline void incrementPointer(T*& ptr) {
-        ptr++;
-        if (ptr == array_ + size_) {
-            ptr = array_;
-        }
-    }
 
 private:
-    std::size_t size_;
-    T* array_;
-    T* writePtr_;
-    T* readPtr_;
-    std::atomic<std::size_t> count_;
+    std::size_t mask_;
+    std::vector<T> array_;
+    std::atomic<std::size_t> writeEnd_ = 0;
+    std::atomic<std::size_t> readEnd_ = 0;
 };
 
-template<typename T> SWSRNoOverWriteRingBuffer<T>::SWSRNoOverWriteRingBuffer(std::size_t size) : size_(size)
+template<typename T> SWSRNoOverWriteRingBuffer<T>::SWSRNoOverWriteRingBuffer(std::size_t size) : mask_(size - 1), array_(size)
 {
-    if (size_ <= 0) {
+    if (size == 0 || !isPowerOfTwo(size)) {
         throw std::invalid_argument("Size must be greater than zero.");
     }
-    array_ = new T[size_];
-    writePtr_ =  array_;
-    readPtr_ = array_;
-    count_.store(0, std::memory_order_release);
-}
-
-template<typename T> SWSRNoOverWriteRingBuffer<T>::~SWSRNoOverWriteRingBuffer()
-{
-    delete[] array_;
 }
 
 template<typename T> bool SWSRNoOverWriteRingBuffer<T>::write(const T &data)
 {
-    if (count_.load(std::memory_order_acquire) == size_)
+    auto writeEndT = writeEnd_.load(std::memory_order_acquire);
+
+    if ((writeEndT - readEnd_.load(std::memory_order_acquire)) == array_.size())
         return false;
 
-    *writePtr_ = data;
-    incrementPointer(writePtr_);
-    count_.fetch_add(1, std::memory_order_acq_rel);
+    array_[writeEndT & mask_] = data;
+    writeEnd_.store(writeEndT + 1, std::memory_order_release);
     return true;
 }
 
-template<typename T> bool SWSRNoOverWriteRingBuffer<T>::read(T &data) {
+template<typename T> bool SWSRNoOverWriteRingBuffer<T>::read(T &data)
+{
+    auto readEndT = readEnd_.load(std::memory_order_acquire);
 
-    if (count_.load(std::memory_order_acquire) == 0)
+    if (writeEnd_.load(std::memory_order_acquire) == readEndT)
         return false;
 
-    auto readPtrTmp = readPtr_;
-
-    data = std::move(*readPtr_);
-    incrementPointer(readPtr_);
-    count_.fetch_sub(1, std::memory_order_acq_rel);
+    data = array_[readEndT & mask_];
+    readEnd_.store(readEndT + 1, std::memory_order_release);
     return true;
 }
 
-template<typename T> bool SWSRNoOverWriteRingBuffer<T>::empty() {
-    return (count_.load(std::memory_order_acquire) == 0);
+template<typename T> bool SWSRNoOverWriteRingBuffer<T>::empty()
+{
+    
+    return writeEnd_.load(std::memory_order_acquire) == readEnd_.load(std::memory_order_acquire);
+
 }
 
 #endif

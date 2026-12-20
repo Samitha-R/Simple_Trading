@@ -79,6 +79,8 @@ public:
     {
         std::memcpy(&message_->type_ , memory, sizeof(message_->type_));
         memory += sizeof(message_->type_);
+        std::memcpy(&message_->time_ , memory, sizeof(message_->time_));
+        memory += sizeof(message_->time_);
         std::memcpy(&message_->msgSize_ , memory, sizeof(message_->msgSize_));
         memory += sizeof(message_->msgSize_);
         std::memcpy(message_->message_, memory, message_->msgSize_);
