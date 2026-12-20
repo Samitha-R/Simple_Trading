@@ -31,5 +31,29 @@ add_test(NAME Liquidity COMMAND Liquidity)
 add_executable(OrderManagerTest1 OrderManagerTest1.cpp)
 target_include_directories(OrderManagerTest1 PUBLIC ${PROJECT_SOURCE_DIR}/util ${PROJECT_SOURCE_DIR}/execution ${PROJECT_SOURCE_DIR}/gateway ${PROJECT_SOURCE_DIR}/log)
 target_link_libraries(OrderManagerTest1 PRIVATE util execution gateway log)
-add_test(NAME OrderManagerTest1 COMMAND OrderManagerTest1
-)
+add_test(NAME OrderManagerTest1 COMMAND OrderManagerTest1)
+
+add_executable(OrderManagerTest2 OrderManagerTest2.cpp)
+target_include_directories(OrderManagerTest2 PUBLIC ${PROJECT_SOURCE_DIR}/util ${PROJECT_SOURCE_DIR}/execution ${PROJECT_SOURCE_DIR}/gateway ${PROJECT_SOURCE_DIR}/log)
+target_link_libraries(OrderManagerTest2 PRIVATE util execution gateway log)
+add_test(NAME OrderManagerTest2 COMMAND OrderManagerTest2)
+
+add_executable(MWSRNoOverWriteSlotRingBufferTest MWSRNoOverWriteSlotRingBufferTest.cpp)
+target_include_directories(MWSRNoOverWriteSlotRingBufferTest PUBLIC ${PROJECT_SOURCE_DIR}/util)
+target_link_libraries(MWSRNoOverWriteSlotRingBufferTest PRIVATE util)
+add_test(NAME MWSRNoOverWriteSlotRingBufferTest COMMAND MWSRNoOverWriteSlotRingBufferTest)
+
+add_executable(SWSRNoOverWriteRingBufferTest SWSRNoOverWriteRingBufferTest.cpp)
+target_include_directories(SWSRNoOverWriteRingBufferTest PUBLIC ${PROJECT_SOURCE_DIR}/util)
+target_link_libraries(SWSRNoOverWriteRingBufferTest PRIVATE util)
+add_test(NAME SWSRNoOverWriteRingBufferTest COMMAND SWSRNoOverWriteRingBufferTest)
+
+add_executable(BinaryLoggerTest1 BinaryLoggerTest1.cpp)
+target_include_directories(BinaryLoggerTest1 PUBLIC ${PROJECT_SOURCE_DIR}/log)
+target_link_libraries(BinaryLoggerTest1 PRIVATE log)
+add_test(NAME BinaryLoggerTest1 COMMAND BinaryLoggerTest1)
+
+add_executable(BinaryLoggerTest2 BinaryLoggerTest2.cpp)
+target_include_directories(BinaryLoggerTest2 PUBLIC ${PROJECT_SOURCE_DIR}/log)
+target_link_libraries(BinaryLoggerTest2 PRIVATE log)
+add_test(NAME BinaryLoggerTest2 COMMAND BinaryLoggerTest2)
