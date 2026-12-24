@@ -13,7 +13,7 @@ int main() {
 
     auto numBrokers = 1;
 
-    BinaryLogger binaryLoger("system");
+    BinaryLogger binaryLoger(LogConfig(), "system");
 
     if (!binaryLoger.start()) {
         std::cout << "Failed to start logger" << std::endl;

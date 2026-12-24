@@ -14,6 +14,7 @@
 #include "LogMessage.h"
 #include "OutMessage.h"
 #include "ParseStatus.h"
+#include "LogConfig.h"
 
 class NewFixMessageEvent : public EventBase
 {
@@ -212,8 +213,11 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> Session<MsgPa
 {
     subscribers_.reserve(1);
     sessionID_ = ++sessionIDCounter_;
-    SessionCreated sessionCreated(sessionID_, config.getPort(), config.getHost());
-    logger_.logMessage(sessionCreated);
+
+    if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::INFO)) {
+        SessionCreated sessionCreated(sessionID_, config.getPort(), config.getHost());
+        logger_.logMessage(sessionCreated);
+    }
 }
 
 template<typename MsgParser, typename MsgBuilder, typename Logger> template<typename T>
@@ -222,8 +226,12 @@ bool Session<MsgParser, MsgBuilder, Logger>::addMessageToSendTmp(const T& messag
     auto slotPtr = outQueue_.getWriteSlot();
 
     if (!slotPtr) {
-        OutgoingSlotUnavailable log(sessionID_);
-        logger_.logMessage(log);
+
+        if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
+            OutgoingSlotUnavailable log(sessionID_);
+            logger_.logMessage(log);
+        }
+
         return false;
     }
 
@@ -233,8 +241,12 @@ bool Session<MsgParser, MsgBuilder, Logger>::addMessageToSendTmp(const T& messag
     bool dataAdded = messageBuilder_.addDataToOutMsg(message, outMessage, id_, targetId_);
 
     if (!dataAdded) {
-        MessageBuildingFailed log(sessionID_);
-        logger_.logMessage(log);
+    
+        if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
+            MessageBuildingFailed log(sessionID_);
+            logger_.logMessage(log);
+        }
+
         this->closeImidietely(ConnectionCloseEvent::FAILED_TO_ADD_OUT_QUEUE);
         return false;
     }
@@ -261,7 +273,6 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<
         }
 
         auto &outMessage = currentOutMessageSlot_->getData();
-        std::cout << "sending message " << outMessage << std::endl;
         int st = conn_.send(outMessage.buffer_.data() + outMessage.sentCount_, outMessage.dataSize_ - outMessage.sentCount_);
 
         if (st > 0) {
@@ -286,15 +297,27 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> bool Session<
     auto st = conn_.connect();
 
     if (st == Connection::Status::CONNECTING) {
-        SessionConnecting constatus(sessionID_);
-        logger_.logMessage(constatus);
+        sessionStatus_ = SessionStatus::CONNECTING;
+        
+        if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::INFO)) {
+            SessionConnecting constatus(sessionID_);
+            logger_.logMessage(constatus);
+        }
+
     } else if (st == Connection::Status::CONNECTED) {
         sessionStatus_ = SessionStatus::CONNECTED;
-        SessionConnected connStatus(sessionID_);
-        logger_.logMessage(connStatus);
+
+        if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::INFO)) {
+            SessionConnected connStatus(sessionID_);
+            logger_.logMessage(connStatus);
+        }
+
     } else {
-        SessionDisconnected connStatus(sessionID_);
-        logger_.logMessage(connStatus);
+
+        if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
+            SessionDisconnected connStatus(sessionID_);
+            logger_.logMessage(connStatus);
+        }
         return false;
     }
 
@@ -305,8 +328,11 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> bool Session<
     msg.setPassWord(passWord_);
 
     if (!addMessageToSendTmp(msg)) {
-        LogonMessageSendingFailed log(sessionID_);
-        logger_.logMessage(log);
+    
+        if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
+            LogonMessageSendingFailed log(sessionID_);
+            logger_.logMessage(log);
+        }
         return false;
     }
 
@@ -322,6 +348,11 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> SessionStatus
             sessionStatus_ = SessionStatus::CONNECTING;
         } else if (st == Connection::Status::CONNECTED) {
             sessionStatus_ = SessionStatus::CONNECTED;
+
+            if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::INFO)) {
+                SessionConnected log(sessionID_);
+                logger_.logMessage(log);
+            }
         }
     }
     return sessionStatus_;
@@ -342,8 +373,12 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<
         if (numBytes > 0) {
 
             if (!appendToRingBuffer(bufferIn_.data(), numBytes)) {
-                InputRingBufferOverflow log(sessionID_);
-                logger_.logMessage(log);
+
+                if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
+                    InputRingBufferOverflow log(sessionID_);
+                    logger_.logMessage(log);
+                }
+
                 closeImidietely(ConnectionCloseEvent::Reason::RING_BUFFER_OVERFLOW);
                 return;
             }
@@ -373,8 +408,12 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<
                         handleNewMessage(msgH);
                         ++expIncomingMsgSeqNum_;
                     } else if (typeb == ParseStatus::Type::TAG_READ_ERROR) {
-                        MessageParseError log(sessionID_);
-                        logger_.logMessage(log);
+
+                        if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
+                            MessageParseError log(sessionID_);
+                            logger_.logMessage(log);
+                        }
+
                         closeImidietely(ConnectionCloseEvent::Reason::MESSAGE_PARSE_ERROR);
                         return;
                     }
@@ -388,14 +427,22 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<
                     auto status= gapBufferEntry.getSatus();
 
                     if ((status != RawFixMessage::Status::NOT_VALID)) {
-                        HighMissingMessageCount log(sessionID_);
-                        closeImidietely(ConnectionCloseEvent::Reason::MANY_GAPS);
+
+                        if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
+                            HighMissingMessageCount log(sessionID_);
+                            closeImidietely(ConnectionCloseEvent::Reason::MANY_GAPS);
+                        }
+
                         return;
                     }
 
                     if (msgLength > msgArraySize) {
-                        InputRingBufferOverflow log(sessionID_);
-                        logger_.logMessage(log);
+
+                        if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
+                            InputRingBufferOverflow log(sessionID_);
+                            logger_.logMessage(log);
+                        }
+
                         closeImidietely(ConnectionCloseEvent::Reason::MESSAGE_OVER_SIZE);
                         return;
                     } 
@@ -413,8 +460,11 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<
             } else if (typeh == ParseStatus::Type::MESSAGE_NOT_COMPLETE) {
                 continue;
             } else {
-                MessageParseError log(sessionID_);
-                logger_.logMessage(log);
+
+                if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
+                    MessageParseError log(sessionID_);
+                    logger_.logMessage(log);
+                }
                 closeImidietely(ConnectionCloseEvent::Reason::MESSAGE_PARSE_ERROR);
                 return;
             }
@@ -463,8 +513,11 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<
             handleNewMessage(msgB);
             ++expIncomingMsgSeqNum_;
         } else if (typeb == ParseStatus::Type::TAG_READ_ERROR) {
-            MessageParseError log(sessionID_);
-            logger_.logMessage(log);
+
+            if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
+                MessageParseError log(sessionID_);
+                logger_.logMessage(log);
+            }
             closeImidietely(ConnectionCloseEvent::Reason::MESSAGE_PARSE_ERROR);
             return;
         }
@@ -482,18 +535,32 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<
         auto &loginMsg = static_cast<const LogonMessage&>(msg);
         destinationHeartBeat_ = std::chrono::seconds(loginMsg.getHeartBeatInterval());
         sessionStatus_ = SessionStatus::LOGGEDIN;
-        LogonSuccess log(sessionID_);
-        logger_.logMessage(log);
+
+        if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::INFO)) {
+            LogonSuccess log(sessionID_);
+            logger_.logMessage(log);
+        }
+
         notifySubscribers(LogonSuccessEvent());
     } else if (type == MessageType::LOGOUT) {
         sessionStatus_ = SessionStatus::LOGGEDOUT;
-        LogonFailed log(sessionID_);
-        logger_.logMessage(log);
+
+        if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::INFO)) {
+            LogonFailed log(sessionID_);
+            logger_.logMessage(log);
+        }
+
         closeImidietely(ConnectionCloseEvent::BROKER_LOGOUT);
         return;
     } else if (type == MessageType ::HEART_BEAT) {
         auto& htBtmsg = static_cast<const HeartBeatMessage&>(msg);
         testString_ = htBtmsg.getTestID(); 
+
+        if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::INFO)) {
+            HeartBeatRecieved log(sessionID_);
+            logger_.logMessage(log);
+        }
+
     } else {
         NewFixMessageEvent event(msg);
         notifySubscribers(event);
@@ -504,8 +571,12 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<
 {
     conn_.disconnect();
     sessionStatus_ =  SessionStatus::DISCONNECTED;
-    ImidiateSessionClosed log(sessionID_);
-    logger_.logMessage(log);
+
+    if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
+        ImidiateSessionClosed log(sessionID_);
+        logger_.logMessage(log);
+    }
+
     notifySubscribers(ConnectionCloseEvent(reason));
 }
 
@@ -566,6 +637,11 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<
 
     if (!addMessageToSendTmp(heartBtMsg)) {
         return;
+    }
+
+    if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::INFO)) {
+        HeartBeatSending log(sessionID_);
+        logger_.logMessage(log);
     }
 
     sendMessages();

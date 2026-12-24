@@ -10,6 +10,7 @@
 #include "MWSRNoOverWriteSlotRingBuffer.h"
 #include "LogMessage.h"
 #include "BinaryMessageReader.h"
+#include "LogConfig.h"
 
 class BinaryLogFileWriter
 {
@@ -66,7 +67,7 @@ private:
 class BinaryLogger
 {
 public:
-    BinaryLogger(std::string_view filePrefix, std::size_t msgQueueSize = 1024 * 4, std::size_t maxSize = 1024 * 1024, std::size_t batchWriteSize = 1024 * 10);
+    BinaryLogger(const LogConfig& config, std::string_view filePrefix, std::size_t msgQueueSize = 1024 * 4, std::size_t maxSize = 1024 * 1024, std::size_t batchWriteSize = 1024 * 10);
     ~BinaryLogger();
     template<ValidLogMessage T> void registerLogMessage(LogMessageType type);
     void setLogDiectory(std::string_view logDirectory) { logDirectory_ = logDirectory; }
@@ -80,10 +81,12 @@ public:
     std::string_view getFilePrefix() const { return filePrefix_;  }
     std::size_t getFileMaxSizeBytes() const { return maxSize_; }
     std::size_t getBatchWriteSizeBytes() const { return batchWriteSize_; }
+    const LogConfig& getLogConfig() { return config_; }
 private:
     bool init();
     void exec();
 private:
+    LogConfig config_;
     std::string filePrefix_;
     std::size_t maxSize_;
     std::size_t batchWriteSize_;

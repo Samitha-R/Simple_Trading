@@ -4,7 +4,7 @@
 int main()
 {
     auto tm = std::chrono::system_clock::time_point(std::chrono::nanoseconds(1796889330688378363));
-    BinaryLogger logger("system", 8);
+    BinaryLogger logger(LogConfig(), "system", 8);
     
     if (!logger.start())
         return 1;

@@ -32,7 +32,7 @@ int main() {
     ExecEventHandler handler;
     TradeSymbols symbols;
     auto aaplID = symbols.addSymbol("AAPL");
-    BinaryLogger binaryLoger("system");
+    BinaryLogger binaryLoger(LogConfig(), "system");
     ExecutionGateway exGateway(numBrokers,0);
     
     ExecutionEngine executionEngine(symbols.getNumSymbols(), numBrokers, 1024,  exGateway);

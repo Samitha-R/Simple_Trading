@@ -22,7 +22,8 @@ bool writeFull(int fd, char *buffer, size_t size) {
     return true;
 }
 
-BinaryLogger::BinaryLogger(std::string_view filePrefix, std::size_t msgQueueSize, std::size_t maxSize, std::size_t batchWriteSize) : 
+BinaryLogger::BinaryLogger(const LogConfig& config, std::string_view filePrefix, std::size_t msgQueueSize, std::size_t maxSize, std::size_t batchWriteSize) :
+                    config_(config), 
                    filePrefix_(filePrefix), 
                    maxSize_(maxSize),
                    batchWriteSize_(batchWriteSize),
@@ -79,6 +80,8 @@ bool BinaryLogger::init()
     registerLogMessage<LogonSuccess>(LogMessageType::LOGON_SUCCESS);
     registerLogMessage<LogonFailed>(LogMessageType::LOGON_FAILED);
     registerLogMessage<LogonMessageSendingFailed>(LogMessageType::LOGON_MESSAGE_SENDING_FAILED);
+    registerLogMessage<HeartBeatRecieved>(LogMessageType::HEART_BEAT_RECIEVED);
+    registerLogMessage<HeartBeatSending>(LogMessageType::HEART_BEAT_SENDING);
     registerLogMessage<InputRingBufferOverflow>(LogMessageType::INPUT_RING_BUFFER_OVERFLOW);
     registerLogMessage<MessageParseError>(LogMessageType::MESSAGE_PARSE_ERROR);
     registerLogMessage<HighMissingMessageCount>(LogMessageType::HIGH_MISSING_MESSAGE_COUNT);

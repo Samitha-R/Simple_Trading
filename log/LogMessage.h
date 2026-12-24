@@ -20,6 +20,8 @@ enum class LogMessageType : uint32_t
     LOGON_SUCCESS,
     LOGON_FAILED,
     LOGON_MESSAGE_SENDING_FAILED,
+    HEART_BEAT_RECIEVED,
+    HEART_BEAT_SENDING,
     INPUT_RING_BUFFER_OVERFLOW,
     MESSAGE_PARSE_ERROR,
     HIGH_MISSING_MESSAGE_COUNT,
@@ -182,6 +184,36 @@ public:
     SessionIDType getSessionID() const { return id_; }
 private:
     LogMessageType type_ = LogMessageType::LOGON_MESSAGE_SENDING_FAILED;
+    TimeStamp time_ = 0;
+    SessionIDType id_ = 0;
+};
+
+class HeartBeatRecieved
+{
+public:
+    HeartBeatRecieved() = default;
+    HeartBeatRecieved(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
+    bool operator==(const HeartBeatRecieved& other) const = default;
+    LogMessageType getType() const { return type_; }
+    TimeStamp getTimeStamp() const { return time_; }
+    SessionIDType getSessionID() const { return id_; }
+private:
+    LogMessageType type_ = LogMessageType::HEART_BEAT_RECIEVED;
+    TimeStamp time_ = 0;
+    SessionIDType id_ = 0;
+};
+
+class HeartBeatSending
+{
+public:
+    HeartBeatSending() = default;
+    HeartBeatSending(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
+    bool operator==(const  HeartBeatSending& other) const = default;
+    LogMessageType getType() const { return type_; }
+    TimeStamp getTimeStamp() const { return time_; }
+    SessionIDType getSessionID() const { return id_; }
+private:
+    LogMessageType type_ = LogMessageType::HEART_BEAT_SENDING;
     TimeStamp time_ = 0;
     SessionIDType id_ = 0;
 };
