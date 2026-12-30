@@ -19,10 +19,12 @@
 class NewFixMessageEvent : public EventBase
 {
 public:
-    NewFixMessageEvent(const MsgBase& message) : EventBase(EventType::NEW_FIX_MESSAGE), message_(&message) {}
-    const MsgBase& getMessage() const { return *message_; }
+    NewFixMessageEvent(const MessageHeader& header, const MsgBase& message) : EventBase(EventType::NEW_FIX_MESSAGE), header_(header), message_(message) {}
+    const MessageHeader& getHeader() const { return header_; }
+    const MsgBase& getMessage() const { return message_; }
 private:
-    const MsgBase* message_ = nullptr;
+    const MessageHeader& header_;
+    const MsgBase& message_;
 };
 
 class ConnectionCloseEvent : public EventBase
@@ -157,7 +159,7 @@ public:
 protected:
     template<typename T> bool addMessageToSendTmp(const T& message);
 private:
-    void handleNewMessage(const MsgBase& msg);  
+    void handleNewMessage(const MessageHeader& header, const MsgBase& msg);  
     bool appendToRingBuffer(char* array, int size);
     std::size_t getNextMsgSeqNum() { return ++msgSeqNum_; }
     void notifySubscribers(const EventBase& event) const;
@@ -383,92 +385,93 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<
                 return;
             }
 
-            const ParseStatus &sth = messageParser_.parseHeader(ringBuffer_.data(), parseStart_, end_, mask_);
-            auto typeh = sth.getType();
+            while (true) {
+                const ParseStatus &sth = messageParser_.parseHeader(ringBuffer_.data(), parseStart_, end_, mask_);
+                auto typeh = sth.getType();
 
-            if (typeh == ParseStatus::Type::SUCCESS) {
-                updateRecieveTimePoint();
-                auto& successH = static_cast<const ParseSuccess&>(sth);
-                auto &msgH = static_cast<const MessageHeader&>(successH.getMessage());
-                auto seqNum = msgH.getMessageSeqNum();
-                auto msgLength = msgH.getTotalMsgSize();
-                
-                
-                if (seqNum > latestIncomingMsgSeqNum_)
-                    latestIncomingMsgSeqNum_ = seqNum;
+                if (typeh == ParseStatus::Type::SUCCESS) {
+                    updateRecieveTimePoint();
+                    auto& successH = static_cast<const ParseSuccess&>(sth);
+                    auto &msgH = static_cast<const MessageHeader&>(successH.getMessage());
+                    auto seqNum = msgH.getMessageSeqNum();
+                    auto msgLength = msgH.getTotalMsgSize();
+                    
+                    
+                    if (seqNum > latestIncomingMsgSeqNum_)
+                        latestIncomingMsgSeqNum_ = seqNum;
 
-                if (seqNum == expIncomingMsgSeqNum_) {
+                    if (seqNum == expIncomingMsgSeqNum_) {
 
-                    const ParseStatus &stb = messageParser_.parseBody();
-                    auto typeb = stb.getType();
+                        const ParseStatus &stb = messageParser_.parseBody();
+                        auto typeb = stb.getType();
 
-                    if (typeb == ParseStatus::Type::SUCCESS) {
-                        auto& successB = static_cast<const ParseSuccess&>(stb);
-                        auto &msgH = successH.getMessage();
-                        handleNewMessage(msgH);
-                        ++expIncomingMsgSeqNum_;
-                    } else if (typeb == ParseStatus::Type::TAG_READ_ERROR) {
+                        if (typeb == ParseStatus::Type::SUCCESS) {
+                            auto& successB = static_cast<const ParseSuccess&>(stb);
+                            auto &msgB = successH.getMessage();
+                            handleNewMessage(msgH, msgB);
+                            ++expIncomingMsgSeqNum_;
+                        } else if (typeb == ParseStatus::Type::TAG_READ_ERROR) {
 
-                        if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
-                            MessageParseError log(sessionID_);
-                            logger_.logMessage(log);
+                            if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
+                                MessageParseError log(sessionID_);
+                                logger_.logMessage(log);
+                            }
+
+                            closeImidietely(ConnectionCloseEvent::Reason::MESSAGE_PARSE_ERROR);
+                            return;
                         }
 
-                        closeImidietely(ConnectionCloseEvent::Reason::MESSAGE_PARSE_ERROR);
-                        return;
+                    } else if (seqNum > expIncomingMsgSeqNum_) {
+
+                        auto gapBufferIndex = seqNum % gapMsgQueueSize_;
+                        auto& gapBufferEntry = gapMsgQueue_[gapBufferIndex];
+                        auto msgArraySize = gapBufferEntry.getArraySize();
+                        auto gspSeqNum = gapBufferEntry.getMessageSeqNum();
+                        auto status= gapBufferEntry.getSatus();
+
+                        if ((status != RawFixMessage::Status::NOT_VALID)) {
+
+                            if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
+                                HighMissingMessageCount log(sessionID_);
+                                closeImidietely(ConnectionCloseEvent::Reason::MANY_GAPS);
+                            }
+
+                            return;
+                        }
+
+                        if (msgLength > msgArraySize) {
+
+                            if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
+                                InputRingBufferOverflow log(sessionID_);
+                                logger_.logMessage(log);
+                            }
+
+                            closeImidietely(ConnectionCloseEvent::Reason::MESSAGE_OVER_SIZE);
+                            return;
+                        } 
+
+                        char* msgArray = gapBufferEntry.getMessage();
+                        copyFromRingBuffer(msgArray, msgLength);
+                        gapBufferEntry.setMessageSeqNum(seqNum);
+                        gapBufferEntry.setStatus(RawFixMessage::Status::VALID);
+                        gapBufferEntry.setMessageSize(msgLength);
                     }
 
-                } else if (seqNum > expIncomingMsgSeqNum_) {
+                    start_ += msgLength;
+                    parseStart_ += msgLength;
 
-                    auto gapBufferIndex = seqNum % gapMsgQueueSize_;
-                    auto& gapBufferEntry = gapMsgQueue_[gapBufferIndex];
-                    auto msgArraySize = gapBufferEntry.getArraySize();
-                    auto gspSeqNum = gapBufferEntry.getMessageSeqNum();
-                    auto status= gapBufferEntry.getSatus();
+                } else if (typeh == ParseStatus::Type::MESSAGE_NOT_COMPLETE) {
+                    break;
+                } else {
 
-                    if ((status != RawFixMessage::Status::NOT_VALID)) {
-
-                        if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
-                            HighMissingMessageCount log(sessionID_);
-                            closeImidietely(ConnectionCloseEvent::Reason::MANY_GAPS);
-                        }
-
-                        return;
+                    if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
+                        MessageParseError log(sessionID_);
+                        logger_.logMessage(log);
                     }
-
-                    if (msgLength > msgArraySize) {
-
-                        if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
-                            InputRingBufferOverflow log(sessionID_);
-                            logger_.logMessage(log);
-                        }
-
-                        closeImidietely(ConnectionCloseEvent::Reason::MESSAGE_OVER_SIZE);
-                        return;
-                    } 
-
-                    char* msgArray = gapBufferEntry.getMessage();
-                    copyFromRingBuffer(msgArray, msgLength);
-                    gapBufferEntry.setMessageSeqNum(seqNum);
-                    gapBufferEntry.setStatus(RawFixMessage::Status::VALID);
-                    gapBufferEntry.setMessageSize(msgLength);
+                    closeImidietely(ConnectionCloseEvent::Reason::MESSAGE_PARSE_ERROR);
+                    return;
                 }
-
-                start_ += msgLength;
-                parseStart_ += msgLength;
-
-            } else if (typeh == ParseStatus::Type::MESSAGE_NOT_COMPLETE) {
-                continue;
-            } else {
-
-                if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
-                    MessageParseError log(sessionID_);
-                    logger_.logMessage(log);
-                }
-                closeImidietely(ConnectionCloseEvent::Reason::MESSAGE_PARSE_ERROR);
-                return;
             }
-
         } else if ((numBytes == 0) || ((numBytes < 0) && (errno != EWOULDBLOCK) && (errno != EAGAIN))) {
             closeImidietely(ConnectionCloseEvent::Reason::CONNECTION_ERROR);
             return;
@@ -503,14 +506,17 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<
             break;
         }
         
-        messageParser_.parseHeader(gapBufferEntry.getMessage(), 0, gapBufferEntry.getMessageSize(), gapBufferEntry.getArraySize() - 1);
+        auto& sth = messageParser_.parseHeader(gapBufferEntry.getMessage(), 0, gapBufferEntry.getMessageSize(), gapBufferEntry.getArraySize() - 1);
+        auto& successH = static_cast<const ParseSuccess&>(sth);
+        auto& msgH = static_cast<const MessageHeader&>(successH.getMessage());
+
         const ParseStatus &stb = messageParser_.parseBody();
         auto typeb = stb.getType();
 
         if (typeb == ParseStatus::Type::SUCCESS) {
             auto& successB = static_cast<const ParseSuccess&>(stb);
             auto &msgB = successB.getMessage();
-            handleNewMessage(msgB);
+            handleNewMessage(msgH, msgB);
             ++expIncomingMsgSeqNum_;
         } else if (typeb == ParseStatus::Type::TAG_READ_ERROR) {
 
@@ -527,7 +533,7 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<
 
 }
 
-template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<MsgParser, MsgBuilder, Logger>::handleNewMessage(const MsgBase& msg)
+template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<MsgParser, MsgBuilder, Logger>::handleNewMessage(const MessageHeader& header, const MsgBase& msg)
 {
     auto type = msg.getMessageType();
 
@@ -562,7 +568,7 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<
         }
 
     } else {
-        NewFixMessageEvent event(msg);
+        NewFixMessageEvent event(header, msg);
         notifySubscribers(event);
     }
 }

@@ -67,7 +67,9 @@ private:
 class BinaryLogger
 {
 public:
+    BinaryLogger();
     BinaryLogger(const LogConfig& config, std::string_view filePrefix, std::size_t msgQueueSize = 1024 * 4, std::size_t maxSize = 1024 * 1024, std::size_t batchWriteSize = 1024 * 10);
+    void registerMessages();
     ~BinaryLogger();
     template<ValidLogMessage T> void registerLogMessage(LogMessageType type);
     void setLogDiectory(std::string_view logDirectory) { logDirectory_ = logDirectory; }
@@ -148,5 +150,68 @@ template<> inline void convertToBinaryLogMessage<StringLog>(const StringLog& msg
     memcpy(charrArray, msg.getMessage().data(), length);
 }
 
+template<> inline void convertToBinaryLogMessage<SnapshotLog>(const SnapshotLog& msg, BinaryLogMessage &logMsg)
+{
+    auto type = msg.getType();
+    auto time = msg.getTimeStamp();
+    auto id = msg.getSessionID();
+    auto msgSeqNum = msg.getMsgSeqNum();
+    auto reqID = msg.getReqID();
+    auto messageTime = msg.getMessageTime();
+    auto totEntries = msg.getTotalEntries();
+    auto loggedEntries = msg.getLoggedEntries();
+    auto marketDataSize = sizeof(MarketUpdate) * loggedEntries;
+    logMsg.dataSize_ = sizeof(type) + sizeof(time) + sizeof(id) + sizeof(msgSeqNum) + sizeof(messageTime) + sizeof(reqID) + (totEntries) + sizeof(loggedEntries) + marketDataSize;
+    auto charrArray = logMsg.data_;
+    memcpy(charrArray, &type, sizeof(type));
+    charrArray += sizeof(type);
+    memcpy(charrArray, &time, sizeof(time));
+    charrArray += sizeof(time);
+    memcpy(charrArray, &id, sizeof(id));
+    charrArray += sizeof(id);
+    memcpy(charrArray, &msgSeqNum, sizeof(msgSeqNum));
+    charrArray += sizeof(msgSeqNum);
+    memcpy(charrArray, &messageTime, sizeof(messageTime));
+    charrArray += sizeof(messageTime);
+    memcpy(charrArray, &reqID, sizeof(reqID));
+    charrArray += sizeof(reqID);   
+    memcpy(charrArray, &totEntries, sizeof(totEntries));
+    charrArray += sizeof(totEntries);
+    memcpy(charrArray, &loggedEntries, sizeof(loggedEntries));
+    charrArray += sizeof(loggedEntries);
+    memcpy(charrArray, msg.getMarketData().data(), marketDataSize);
+}
+
+template<> inline void convertToBinaryLogMessage<MarketDataLog>(const MarketDataLog& msg, BinaryLogMessage &logMsg)
+{
+    auto type = msg.getType();
+    auto time = msg.getTimeStamp();
+    auto id = msg.getSessionID();
+    auto msgSeqNum = msg.getMsgSeqNum();
+    auto reqID = msg.getReqID();
+    auto messageTime = msg.getMessageTime();
+    auto totEntries = msg.getTotalEntries();
+    auto loggedEntries = msg.getLoggedEntries();
+    auto marketDataSize = sizeof(MarketUpdate) * loggedEntries;
+    logMsg.dataSize_ = sizeof(type) + sizeof(time) + sizeof(id) + sizeof(msgSeqNum) + sizeof(messageTime) + sizeof(reqID) + (totEntries) + sizeof(loggedEntries) + marketDataSize;
+    auto charrArray = logMsg.data_;
+    memcpy(charrArray, &type, sizeof(type));
+    charrArray += sizeof(type);
+    memcpy(charrArray, &time, sizeof(time));
+    charrArray += sizeof(time);
+    memcpy(charrArray, &id, sizeof(id));
+    charrArray += sizeof(id);
+    memcpy(charrArray, &msgSeqNum, sizeof(msgSeqNum));
+    charrArray += sizeof(msgSeqNum);
+    memcpy(charrArray, &messageTime, sizeof(messageTime));
+    charrArray += sizeof(messageTime);
+    memcpy(charrArray, &reqID, sizeof(reqID));
+    charrArray += sizeof(reqID);   
+    memcpy(charrArray, &totEntries, sizeof(totEntries));
+    charrArray += sizeof(totEntries);
+    memcpy(charrArray, &loggedEntries, sizeof(loggedEntries));
+    charrArray += sizeof(loggedEntries);
+    memcpy(charrArray, msg.getMarketData().data(), marketDataSize);
+}
 
 #endif

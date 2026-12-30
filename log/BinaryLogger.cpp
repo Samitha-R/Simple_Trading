@@ -22,6 +22,13 @@ bool writeFull(int fd, char *buffer, size_t size) {
     return true;
 }
 
+BinaryLogger::BinaryLogger() :  messageReaderList_(static_cast<int>(LogMessageType::COUNT)),                    
+                                msgQueueSize_(2),
+                                messageQueue_(2)
+{
+    registerMessages();
+}
+
 BinaryLogger::BinaryLogger(const LogConfig& config, std::string_view filePrefix, std::size_t msgQueueSize, std::size_t maxSize, std::size_t batchWriteSize) :
                     config_(config), 
                    filePrefix_(filePrefix), 
@@ -38,9 +45,37 @@ BinaryLogger::BinaryLogger(const LogConfig& config, std::string_view filePrefix,
                         logCount_.store(0);
                    }
 
+void BinaryLogger::registerMessages()
+{
+    registerLogMessage<FileEndLog>(LogMessageType::FILE_END);
+    registerLogMessage<StringLog>(LogMessageType::STRING_MESSAGE);
+    registerLogMessage<SessionCreated>(LogMessageType::SESSIION_CREATED);
+    registerLogMessage<SessionConnected>(LogMessageType::SESSION_CONNECTED);
+    registerLogMessage<SessionConnecting>(LogMessageType::SESSION_CONNECTING);
+    registerLogMessage<SessionDisconnected>(LogMessageType::SESSION_DISCONNECTED);
+    registerLogMessage<OutgoingSlotUnavailable>(LogMessageType::OUTGOING_SLOT_UNAVAILABLE);
+    registerLogMessage<MessageBuildingFailed>(LogMessageType::MESSAGE_BUILDING_FAILED);
+    registerLogMessage<ImidiateSessionClosed>(LogMessageType::IMIDIATE_SESSION_CLOSED);
+    registerLogMessage<LogonSuccess>(LogMessageType::LOGON_SUCCESS);
+    registerLogMessage<LogonFailed>(LogMessageType::LOGON_FAILED);
+    registerLogMessage<LogonMessageSendingFailed>(LogMessageType::LOGON_MESSAGE_SENDING_FAILED);
+    registerLogMessage<HeartBeatRecieved>(LogMessageType::HEART_BEAT_RECIEVED);
+    registerLogMessage<HeartBeatSending>(LogMessageType::HEART_BEAT_SENDING);
+    registerLogMessage<InputRingBufferOverflow>(LogMessageType::INPUT_RING_BUFFER_OVERFLOW);
+    registerLogMessage<MessageParseError>(LogMessageType::MESSAGE_PARSE_ERROR);
+    registerLogMessage<HighMissingMessageCount>(LogMessageType::HIGH_MISSING_MESSAGE_COUNT);
+    registerLogMessage<InputMessageDoesNotFitInGapBuffer>(LogMessageType::INPUT_MESSAGE_DOES_NOT_FIT_IN_GAP_BUFFER);
+    registerLogMessage<MarketDataRequestSendingFailed>(LogMessageType::MARKET_DATA_REUEST_SENDING_FAILED);
+    registerLogMessage<SnapshotLog>(LogMessageType::SNAPSHOT);
+    registerLogMessage<MarketDataLog>(LogMessageType::MARKET_DATA);
+}
+
 bool BinaryLogger::init()
 {
-   if (!logDirectory_.empty()) {
+    if (filePrefix_.empty())
+        return false;
+
+    if (!logDirectory_.empty()) {
         std::filesystem::path dir(logDirectory_);
         bool dirExit = std::filesystem::exists(dir) && std::filesystem::is_directory(dir);
 
@@ -68,26 +103,8 @@ bool BinaryLogger::init()
     if (!fileWriter_->init())
         return false;
 
-    registerLogMessage<FileEndLog>(LogMessageType::FILE_END);
-    registerLogMessage<StringLog>(LogMessageType::STRING_MESSAGE);
-    registerLogMessage<SessionCreated>(LogMessageType::SESSIION_CREATED);
-    registerLogMessage<SessionConnected>(LogMessageType::SESSION_CONNECTED);
-    registerLogMessage<SessionConnecting>(LogMessageType::SESSION_CONNECTING);
-    registerLogMessage<SessionDisconnected>(LogMessageType::SESSION_DISCONNECTED);
-    registerLogMessage<OutgoingSlotUnavailable>(LogMessageType::OUTGOING_SLOT_UNAVAILABLE);
-    registerLogMessage<MessageBuildingFailed>(LogMessageType::MESSAGE_BUILDING_FAILED);
-    registerLogMessage<ImidiateSessionClosed>(LogMessageType::IMIDIATE_SESSION_CLOSED);
-    registerLogMessage<LogonSuccess>(LogMessageType::LOGON_SUCCESS);
-    registerLogMessage<LogonFailed>(LogMessageType::LOGON_FAILED);
-    registerLogMessage<LogonMessageSendingFailed>(LogMessageType::LOGON_MESSAGE_SENDING_FAILED);
-    registerLogMessage<HeartBeatRecieved>(LogMessageType::HEART_BEAT_RECIEVED);
-    registerLogMessage<HeartBeatSending>(LogMessageType::HEART_BEAT_SENDING);
-    registerLogMessage<InputRingBufferOverflow>(LogMessageType::INPUT_RING_BUFFER_OVERFLOW);
-    registerLogMessage<MessageParseError>(LogMessageType::MESSAGE_PARSE_ERROR);
-    registerLogMessage<HighMissingMessageCount>(LogMessageType::HIGH_MISSING_MESSAGE_COUNT);
-    registerLogMessage<InputMessageDoesNotFitInGapBuffer>(LogMessageType::INPUT_MESSAGE_DOES_NOT_FIT_IN_GAP_BUFFER);
-    registerLogMessage<MarketDataRequestSendingFailed>(LogMessageType::MARKET_DATA_REUEST_SENDING_FAILED);
 
+    registerMessages();
   
     return true;
 }

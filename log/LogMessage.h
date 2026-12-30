@@ -7,6 +7,7 @@
 #include <memory>
 #include <chrono>
 #include "TypeDef.h"
+#include "Message.h"
  
 enum class LogMessageType : uint32_t
 {
@@ -28,6 +29,8 @@ enum class LogMessageType : uint32_t
     INPUT_MESSAGE_DOES_NOT_FIT_IN_GAP_BUFFER,
     MARKET_DATA_REUEST_SENDING_FAILED,
     STRING_MESSAGE,
+    SNAPSHOT,
+    MARKET_DATA,
     FILE_END,
     COUNT
 };
@@ -36,6 +39,7 @@ using MessageLengthType = std::size_t;
 
 class SessionCreated
 {
+    friend std::ostream& operator<<(std::ostream& os, const SessionCreated& msg);
 public:
     SessionCreated() { hostName_[0] = '\0';}
     SessionCreated(SessionIDType id, PortType port, std::string_view hostName, std::chrono::system_clock::time_point = std::chrono::system_clock::now());
@@ -55,6 +59,7 @@ private:
 
 class SessionConnected
 {
+    friend std::ostream& operator<<(std::ostream& os, const SessionConnected& msg);
 public:
     SessionConnected() = default;
     SessionConnected(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
@@ -70,6 +75,7 @@ private:
 
 class SessionConnecting
 {
+    friend std::ostream& operator<<(std::ostream& os, const SessionConnecting& msg);
 public:
     SessionConnecting() = default;
     SessionConnecting(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
@@ -85,6 +91,7 @@ private:
 
 class SessionDisconnected
 {
+    friend std::ostream& operator<<(std::ostream& os, const SessionDisconnected& msg);
 public:
     SessionDisconnected() = default;
     SessionDisconnected(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
@@ -100,6 +107,7 @@ private:
 
 class OutgoingSlotUnavailable
 {
+    friend std::ostream& operator<<(std::ostream& os, const OutgoingSlotUnavailable& msg);
 public:
     OutgoingSlotUnavailable() = default;
     OutgoingSlotUnavailable(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
@@ -115,6 +123,7 @@ private:
 
 class MessageBuildingFailed
 {
+    friend std::ostream& operator<<(std::ostream& os, const MessageBuildingFailed& msg);
 public:
     MessageBuildingFailed() = default;
     MessageBuildingFailed(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
@@ -130,6 +139,7 @@ private:
 
 class ImidiateSessionClosed
 {
+    friend std::ostream& operator<<(std::ostream& os, const ImidiateSessionClosed& msg);
 public:
     ImidiateSessionClosed() = default;
     ImidiateSessionClosed(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
@@ -145,6 +155,7 @@ private:
 
 class LogonSuccess
 {
+    friend std::ostream& operator<<(std::ostream& os, const LogonSuccess& msg);
 public:
     LogonSuccess() = default;
     LogonSuccess(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
@@ -160,6 +171,7 @@ private:
 
 class LogonFailed
 {
+    friend std::ostream& operator<<(std::ostream& os, const LogonFailed& msg);
 public:
     LogonFailed() = default;
     LogonFailed(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
@@ -175,6 +187,7 @@ private:
 
 class LogonMessageSendingFailed
 {
+    friend std::ostream& operator<<(std::ostream& os, const LogonMessageSendingFailed& msg);
 public:
     LogonMessageSendingFailed() = default;
     LogonMessageSendingFailed(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
@@ -190,6 +203,7 @@ private:
 
 class HeartBeatRecieved
 {
+    friend std::ostream& operator<<(std::ostream& os, const HeartBeatRecieved& msg);
 public:
     HeartBeatRecieved() = default;
     HeartBeatRecieved(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
@@ -205,6 +219,7 @@ private:
 
 class HeartBeatSending
 {
+    friend std::ostream& operator<<(std::ostream& os, const HeartBeatSending& msg);
 public:
     HeartBeatSending() = default;
     HeartBeatSending(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
@@ -220,6 +235,7 @@ private:
 
 class InputRingBufferOverflow
 {
+    friend std::ostream& operator<<(std::ostream& os, const InputRingBufferOverflow& msg);
 public:
     InputRingBufferOverflow() = default;
     InputRingBufferOverflow(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
@@ -235,6 +251,7 @@ private:
 
 class MessageParseError
 {
+    friend std::ostream& operator<<(std::ostream& os, const MessageParseError& msg);
 public:
     MessageParseError() = default;
     MessageParseError(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
@@ -250,6 +267,7 @@ private:
 
 class HighMissingMessageCount
 {
+    friend std::ostream& operator<<(std::ostream& os, const HighMissingMessageCount& msg);
 public:
     HighMissingMessageCount() = default;
     HighMissingMessageCount(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
@@ -265,6 +283,7 @@ private:
 
 class InputMessageDoesNotFitInGapBuffer
 {
+    friend std::ostream& operator<<(std::ostream& os, const InputMessageDoesNotFitInGapBuffer& msg);
 public:
     InputMessageDoesNotFitInGapBuffer() = default;
     InputMessageDoesNotFitInGapBuffer(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
@@ -280,6 +299,7 @@ private:
 
 class MarketDataRequestSendingFailed
 {
+    friend std::ostream& operator<<(std::ostream& os, const MarketDataRequestSendingFailed& msg);
 public:
     MarketDataRequestSendingFailed() = default;
     MarketDataRequestSendingFailed(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
@@ -295,6 +315,7 @@ private:
 
 class FileEndLog
 {
+    friend std::ostream& operator<<(std::ostream& os, const FileEndLog& msg);
 public:
     FileEndLog() = default;
     bool operator==(const FileEndLog& other) const = default;
@@ -336,5 +357,112 @@ template<std::size_t ArrSize> TemplateStringLog<ArrSize>::TemplateStringLog(std:
 }
 
 using StringLog = TemplateStringLog<512>;
+
+template<std::size_t ArrSize> class TemplateSnapshotLog
+{
+    friend class BinaryMessageReaderImpl<TemplateSnapshotLog<ArrSize>>;
+public:
+    TemplateSnapshotLog() = default;
+    TemplateSnapshotLog(SessionIDType id, const MessageHeader& header, const SnapshotMessage& message, std::chrono::system_clock::time_point time = std::chrono::system_clock::now());
+
+    LogMessageType getType() const { return type_; }
+    TimeStamp getTimeStamp() const { return time_; }
+    SessionIDType getSessionID() const { return id_; }
+    std::size_t getMsgSeqNum() const { return msgSeqNum_; }
+    std::size_t getReqID() const { return reqID_; }
+    TimeStamp getMessageTime() const { return messageTime_; }
+    unsigned int getTotalEntries() const { return totEntries_; }
+    unsigned int getLoggedEntries() const { return loggedEntries_; }
+    const std::array<MarketUpdate, ArrSize>& getMarketData() const { return marketData_; }
+
+private:
+    LogMessageType type_ = LogMessageType::SNAPSHOT;
+    TimeStamp time_ = 0;
+    SessionIDType id_ = 0;
+    std::size_t msgSeqNum_ = 0;
+    TimeStamp messageTime_ = 0;
+    std::size_t reqID_ = 0;
+    unsigned int totEntries_ = 0;
+    unsigned int loggedEntries_ = 0;
+    std::array<MarketUpdate, ArrSize> marketData_;
+};
+template<std::size_t ArrSize>  TemplateSnapshotLog<ArrSize>::TemplateSnapshotLog(SessionIDType id,  const MessageHeader& header, const SnapshotMessage& message, std::chrono::system_clock::time_point time) :
+    time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id), msgSeqNum_(header.getMessageSeqNum()), messageTime_(header.getTimeStamp()), reqID_(message.getReqID())
+{
+    auto& snapShot = message.getSnapshotEntries();
+    totEntries_ = snapShot.size();
+    loggedEntries_ = std::min(ArrSize, static_cast<std::size_t>(totEntries_));
+    std::copy(snapShot.begin(), snapShot.begin() + loggedEntries_, marketData_.begin());
+}
+
+using SnapshotLog = TemplateSnapshotLog<20>;
+
+template<std::size_t ArrSize> class TemplateMarketDataLog
+{
+    friend class BinaryMessageReaderImpl<TemplateMarketDataLog<ArrSize>>;
+public:
+    TemplateMarketDataLog() = default;
+    TemplateMarketDataLog(SessionIDType id, const MessageHeader& header, const MarketDataMessage& message, std::chrono::system_clock::time_point time = std::chrono::system_clock::now());
+
+    LogMessageType getType() const { return type_; }
+    TimeStamp getTimeStamp() const { return time_; }
+    SessionIDType getSessionID() const { return id_; }
+    std::size_t getMsgSeqNum() const { return msgSeqNum_; }
+    TimeStamp getMessageTime() const { return messageTime_; }
+    std::size_t getReqID() const { return reqID_; }
+    unsigned int getTotalEntries() const { return totEntries_; }
+    unsigned int getLoggedEntries() const { return loggedEntries_; }
+    const std::array<MarketUpdate, ArrSize>& getMarketData() const { return marketData_; }
+
+private:
+    LogMessageType type_ = LogMessageType::MARKET_DATA;
+    TimeStamp time_ = 0;
+    SessionIDType id_ = 0;
+    std::size_t msgSeqNum_ = 0;
+    TimeStamp messageTime_ = 0;
+    std::size_t reqID_ = 0;
+    unsigned int totEntries_ = 0;
+    unsigned int loggedEntries_ = 0;
+    std::array<MarketUpdate, ArrSize> marketData_;
+};
+
+template<std::size_t ArrSize>  TemplateMarketDataLog<ArrSize>::TemplateMarketDataLog(SessionIDType id, const MessageHeader& header, const MarketDataMessage& message, std::chrono::system_clock::time_point time) :
+    time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id), msgSeqNum_(header.getMessageSeqNum()), messageTime_(header.getTimeStamp()), reqID_(message.getReqID())
+{
+    auto symbols = message.numSymbols();
+
+    for (std::size_t i = 0; i < symbols; ++i ) {
+        auto& symbolUpdate = message.getFixMarketData(i);
+        totEntries_ += symbolUpdate.size();
+        auto remainSpace = ArrSize - loggedEntries_;
+        unsigned int toLog = std::min(remainSpace, symbolUpdate.size());
+        std::copy(symbolUpdate.begin(), symbolUpdate.begin() + toLog, marketData_.begin() + loggedEntries_);
+        loggedEntries_ += toLog;
+    }
+
+}
+
+using MarketDataLog = TemplateMarketDataLog<40>;
+
+std::ostream& operator<<(std::ostream& os, const SessionCreated& msg);
+std::ostream& operator<<(std::ostream& os, const SessionConnected& msg);
+std::ostream& operator<<(std::ostream& os, const SessionConnecting& msg);
+std::ostream& operator<<(std::ostream& os, const SessionDisconnected& msg);
+std::ostream& operator<<(std::ostream& os, const OutgoingSlotUnavailable& msg);
+std::ostream& operator<<(std::ostream& os, const MessageBuildingFailed& msg);
+std::ostream& operator<<(std::ostream& os, const ImidiateSessionClosed& msg);
+std::ostream& operator<<(std::ostream& os, const LogonSuccess& msg);
+std::ostream& operator<<(std::ostream& os, const LogonFailed& msg);
+std::ostream& operator<<(std::ostream& os, const LogonMessageSendingFailed& msg);
+std::ostream& operator<<(std::ostream& os, const HeartBeatRecieved& msg);
+std::ostream& operator<<(std::ostream& os, const HeartBeatSending& msg);
+std::ostream& operator<<(std::ostream& os, const InputRingBufferOverflow& msg);
+std::ostream& operator<<(std::ostream& os, const MessageParseError& msg);
+std::ostream& operator<<(std::ostream& os, const HighMissingMessageCount& msg);
+std::ostream& operator<<(std::ostream& os, const InputMessageDoesNotFitInGapBuffer& msg);
+std::ostream& operator<<(std::ostream& os, const MarketDataRequestSendingFailed& msg);
+std::ostream& operator<<(std::ostream& os, const StringLog& msg);
+std::ostream& operator<<(std::ostream& os, const SnapshotLog& msg);
+std::ostream& operator<<(std::ostream& os, const MarketDataLog& msg);
 
 #endif

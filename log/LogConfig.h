@@ -6,7 +6,7 @@
 class LogConfig
 {
 public:
-    enum class LogScope { SESSION, COUNT };
+    enum class LogScope { SESSION, FEEDHANDLER, COUNT };
     enum class Severity { NONE, INFO = 1, ERROR = 2 };
     enum class Verbosity { LEVEL1, LEVEL2 };
 

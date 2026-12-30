@@ -48,7 +48,6 @@ private:
     std::size_t mdReqID_ = 0;
     std::vector<SymbolID> interestedSymbols_;
     std::vector<std::unique_ptr<SymbolMarketState>> symbolMarketStates_;
-    std::vector<Subscriber> marketUpdateSubscribers_;
 };
 
 template<typename MsgParser, typename MsgBuilder, typename Logger> FeedHandler<MsgParser, MsgBuilder, Logger>::FeedHandler(const FeedHandlerConfig& config, MsgParser messageParser, MsgBuilder messageBuilder, Logger& logger, const TradeSymbols &symbols) : Session<MsgParser, MsgBuilder, Logger>(config, messageParser, messageBuilder, logger),
@@ -67,11 +66,18 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> FeedHandler<M
 template<typename MsgParser, typename MsgBuilder, typename Logger> void FeedHandler<MsgParser, MsgBuilder, Logger>::notify(const EventBase& event)
 {
     if (event.getEventType() == EventType::NEW_FIX_MESSAGE) {
-        auto &msg = static_cast<const NewFixMessageEvent&>(event).getMessage();
+        auto& messageEvent = static_cast<const NewFixMessageEvent&>(event);
+        auto &msg = messageEvent.getMessage();
         auto type = msg.getMessageType();
 
         if (type == MessageType::MARKET_DATA) {
+
             auto &marketDataMsg = static_cast<const MarketDataMessage&>(msg);
+
+            if (this->getLogger().getLogConfig().isLogSeverity(LogConfig::LogScope::FEEDHANDLER, LogConfig::Severity::INFO)) {
+                MarketDataLog log(this->getSessionID(), messageEvent.getHeader(),  marketDataMsg);
+                this->getLogger().logMessage(log);
+            }
 
             for (int i = 0; i < symbolMarketStates_.size(); ++i) {
 
@@ -108,6 +114,12 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> void FeedHand
         } else if (type == MessageType::SNAPSHOT) {
 
             const auto &snapshotMsg = static_cast<const SnapshotMessage&>(msg);
+
+            if (this->getLogger().getLogConfig().isLogSeverity(LogConfig::LogScope::FEEDHANDLER, LogConfig::Severity::INFO)) {
+                SnapshotLog log(this->getSessionID(), messageEvent.getHeader(), snapshotMsg);
+                this->getLogger().logMessage(log);
+            }
+
             const auto& entries = snapshotMsg.getSnapshotEntries();
             auto symbolId = snapshotMsg.getSymbolID();
             symbolMarketStates_[symbolId]->addSnapshot(entries);

@@ -185,7 +185,7 @@ std::ostream& operator<<(std::ostream& os, const MarketUpdate& marketUpdate)
 {
     os << "SymbolId:" << static_cast<int>(marketUpdate.getSymbolID()) <<
     " UpdateAction:" << static_cast<int>(marketUpdate.getUpdateAction()) <<
-    " EntryType: " << static_cast<char>(marketUpdate.getEntryType()) <<
+    " EntryType: " << static_cast<int>(marketUpdate.getEntryType()) <<
     " Price: " << marketUpdate.getPrice() <<
     " Volume: " << marketUpdate.getVolume() <<
     " Position: " << marketUpdate.getPosition();

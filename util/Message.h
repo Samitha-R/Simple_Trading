@@ -104,6 +104,7 @@ public:
     void reset();
     void setReqID(std::size_t reqID) { reqID_ = reqID; }
     std::size_t getReqID() const { return reqID_; }
+    std::size_t numSymbols() const { return  fixMarketData_.size(); }
 private:
     std::size_t reqID_ = 0;
     std::vector<SymbolMarketData> fixMarketData_;

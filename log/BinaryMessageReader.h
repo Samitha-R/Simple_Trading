@@ -90,4 +90,82 @@ private:
     std::unique_ptr<StringLog> message_;
 };
 
+template<> class BinaryMessageReaderImpl<SnapshotLog> : public BinaryMessageReader
+{
+public:
+    BinaryMessageReaderImpl() : message_(new SnapshotLog()) { }
+    BinaryMessageReaderImpl(const BinaryMessageReaderImpl&) = delete;
+    BinaryMessageReaderImpl& operator=(const BinaryMessageReaderImpl&) = delete;
+public:
+    virtual ~BinaryMessageReaderImpl(){}
+
+    virtual std::unique_ptr<BinaryMessageReader> clone() const override
+    {
+        return std::unique_ptr<BinaryMessageReader>(new BinaryMessageReaderImpl<SnapshotLog>());
+    }
+
+    virtual void* getMesssage(char *memory, MessageLengthType length) const override
+    {
+        std::memcpy(&message_->type_, memory, sizeof(message_->type_));
+        memory += sizeof(message_->type_);
+        std::memcpy(&message_->time_, memory, sizeof(message_->time_));
+        memory += sizeof(message_->time_);
+        std::memcpy(&message_->id_, memory, sizeof(message_->id_));
+        memory += sizeof(message_->id_);
+        std::memcpy(&message_->msgSeqNum_, memory, sizeof(message_->msgSeqNum_));
+        memory += sizeof(message_->msgSeqNum_);
+        std::memcpy(&message_->messageTime_, memory, sizeof(message_->messageTime_));
+        memory += sizeof(message_->messageTime_);
+        std::memcpy(&message_->reqID_, memory, sizeof(message_->reqID_));
+        memory += sizeof(message_->reqID_);
+        std::memcpy(&message_->totEntries_, memory, sizeof(message_->totEntries_));
+        memory += sizeof(message_->totEntries_);
+        std::memcpy(&message_->loggedEntries_, memory, sizeof(message_->loggedEntries_));
+        memory += sizeof(message_->loggedEntries_);
+        std::memcpy(message_->marketData_.data(), memory, sizeof(MarketUpdate) * message_->loggedEntries_);
+        return message_.get();
+    }
+private:
+    std::unique_ptr<SnapshotLog> message_;
+};
+
+template<> class BinaryMessageReaderImpl<MarketDataLog> : public BinaryMessageReader
+{
+public:
+    BinaryMessageReaderImpl() : message_(new MarketDataLog()) { }
+    BinaryMessageReaderImpl(const BinaryMessageReaderImpl&) = delete;
+    BinaryMessageReaderImpl& operator=(const BinaryMessageReaderImpl&) = delete;
+public:
+    virtual ~BinaryMessageReaderImpl(){}
+
+    virtual std::unique_ptr<BinaryMessageReader> clone() const override
+    {
+        return std::unique_ptr<BinaryMessageReader>(new BinaryMessageReaderImpl<MarketDataLog>());
+    }
+
+    virtual void* getMesssage(char *memory, MessageLengthType length) const override
+    {
+        std::memcpy(&message_->type_, memory, sizeof(message_->type_));
+        memory += sizeof(message_->type_);
+        std::memcpy(&message_->time_, memory, sizeof(message_->time_));
+        memory += sizeof(message_->time_);
+        std::memcpy(&message_->id_, memory, sizeof(message_->id_));
+        memory += sizeof(message_->id_);
+        std::memcpy(&message_->msgSeqNum_, memory, sizeof(message_->msgSeqNum_));
+        memory += sizeof(message_->msgSeqNum_);
+        std::memcpy(&message_->messageTime_, memory, sizeof(message_->messageTime_));
+        memory += sizeof(message_->messageTime_);
+        std::memcpy(&message_->reqID_, memory, sizeof(message_->reqID_));
+        memory += sizeof(message_->reqID_);
+        std::memcpy(&message_->totEntries_, memory, sizeof(message_->totEntries_));
+        memory += sizeof(message_->totEntries_);
+        std::memcpy(&message_->loggedEntries_, memory, sizeof(message_->loggedEntries_));
+        memory += sizeof(message_->loggedEntries_);
+        std::memcpy(message_->marketData_.data(), memory, sizeof(MarketUpdate) * message_->loggedEntries_);
+        return message_.get();
+    }
+private:
+    std::unique_ptr<MarketDataLog> message_;
+};
+
 #endif

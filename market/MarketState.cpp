@@ -2,9 +2,10 @@
 
 
 SymbolMarketState::SymbolMarketState(const SymbolMarketStateConfig& config, BrokerID brokerID, SymbolID symbolID): brokerID_(brokerID), symbolID_(symbolID), 
-    tmpBuffer_(config.getTradeSize()), bidLiquidity_(config.getL2BookSize(), config.getL2BookTickSize()), askLiquidity_(config.getL2BookSize(), config.getL2BookTickSize())
+    bidLiquidity_(config.getL2BookSize(), config.getL2BookTickSize()), askLiquidity_(config.getL2BookSize(), config.getL2BookTickSize())
 {
-
+    marketUpdateSubscribers_.reserve(4);
+    tmpBuffer_.reserve(config.getTradeSize());
 }
 
 void SymbolMarketState::clear()
