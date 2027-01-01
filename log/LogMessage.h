@@ -8,6 +8,7 @@
 #include <chrono>
 #include "TypeDef.h"
 #include "Message.h"
+#include "ParseStatus.h"
  
 enum class LogMessageType : uint32_t
 {
@@ -249,21 +250,45 @@ private:
     SessionIDType id_ = 0;
 };
 
-class MessageParseError
+template<typename T> class BinaryMessageReaderImpl;
+
+template<std::size_t ArrSize> class TemplateMessageParseError
 {
-    friend std::ostream& operator<<(std::ostream& os, const MessageParseError& msg);
+    friend class BinaryMessageReaderImpl<TemplateMessageParseError<ArrSize>>;
+
 public:
-    MessageParseError() = default;
-    MessageParseError(SessionIDType id, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id) {}
-    bool operator==(const MessageParseError& other) const = default;
+    TemplateMessageParseError() = default;
+    TemplateMessageParseError(SessionIDType id, const ParseError& error, std::chrono::system_clock::time_point time = std::chrono::system_clock::now()) : 
+        time_(std::chrono::duration_cast<std::chrono::nanoseconds>(time.time_since_epoch()).count()), id_(id), errorType_(error.getErrorType()), errorPosition_(error.getReadPosition()) , messageSize_(std::min(ArrSize, errorPosition_)){}
+    bool operator==(const TemplateMessageParseError& other) const;
+    void setMessageSize(std::size_t size) { messageSize_ = size; }
     LogMessageType getType() const { return type_; }
     TimeStamp getTimeStamp() const { return time_; }
     SessionIDType getSessionID() const { return id_; }
+    ParseError::ErrorType getErrorType() const { return errorType_; }
+    std::size_t getErrorPosition() const { return errorPosition_; }
+    std::size_t getMessageSize() const { return messageSize_; }
+    const std::array<char, ArrSize>& getMessage() const { return   message_; }
+    std::array<char, ArrSize>& getMessage() { return   message_; }
 private:
     LogMessageType type_ = LogMessageType::MESSAGE_PARSE_ERROR;
     TimeStamp time_ = 0;
     SessionIDType id_ = 0;
+    ParseError::ErrorType errorType_ = ParseError::ErrorType::UNKNOWN;
+    std::size_t errorPosition_ = 0;
+    std::size_t messageSize_ = 0;
+    std::array<char, ArrSize> message_;
 };
+
+template<std::size_t ArrSize> bool TemplateMessageParseError<ArrSize>::operator==(const TemplateMessageParseError& other) const
+{
+    std::string_view s1(message_.data(), messageSize_);
+    std::string_view s2(other.message_.data(), other.messageSize_);
+
+    return (type_ == other.type_) && (time_ == other.time_) && (id_ == other.id_) && (errorType_ == other.errorType_) &&
+            (errorPosition_ == other.errorPosition_) && (messageSize_ == other.messageSize_) && (s1 == s2);
+}
+using MessageParseError = TemplateMessageParseError<2048>;
 
 class HighMissingMessageCount
 {
@@ -323,8 +348,6 @@ public:
 private:
     LogMessageType type_ = LogMessageType::FILE_END;
 };
-
-template<typename T> class BinaryMessageReaderImpl;
 
 template<std::size_t ArrSize> class TemplateStringLog
 {

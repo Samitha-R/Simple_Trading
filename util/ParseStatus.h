@@ -6,7 +6,7 @@
 class ParseStatus
 {
 public:
-    enum class Type {SUCCESS, TAG_READ_ERROR, TAG_VALUE_READ_ERROR, MESSAGE_NOT_COMPLETE, INCORRECT_TAG_VALUE};
+    enum class Type {SUCCESS, PARSE_ERROR, TAG_READ_ERROR, TAG_VALUE_READ_ERROR, MESSAGE_NOT_COMPLETE, INCORRECT_TAG_VALUE};
 protected:
     ParseStatus (Type type) : type_(type) {}
 public:
@@ -21,34 +21,22 @@ public:
     MesssageNotComplete() : ParseStatus(Type::MESSAGE_NOT_COMPLETE) {}
 };
 
-class TagReadError : public ParseStatus
+class ParseError : public ParseStatus
 {
 public:
-    TagReadError() : ParseStatus(Type::TAG_READ_ERROR) {}
-    void setTag(int tag) { tag_ = tag; }
-    int getTag() const { return tag_; }
-private:
-    int tag_ = -1;
-};
-
-class TagValueReadError : public ParseStatus
-{
+    enum class ErrorType { TAG_READ, TAG_VALUE_READ, INCORRECT_TAG_VALUE, UNKNOWN };
 public:
-    TagValueReadError() : ParseStatus(Type::TAG_VALUE_READ_ERROR) {}
+    ParseError() : ParseStatus(Type::PARSE_ERROR) {}
+    void setErrorType(ErrorType type) { errortype_ = type; }
     void setTag(int tag) { tag_ = tag; }
+    void setReadPosition(std::size_t pos) { readPos_ = pos; }
+    ErrorType getErrorType() const { return errortype_; }
     int getTag() const { return tag_; }
+    std::size_t getReadPosition() const { return readPos_; }
 private:
+    ErrorType errortype_ = ErrorType::UNKNOWN;
     int tag_ = -1;
-};
-
-class IncorrectTagValue : public ParseStatus
-{
-public:
-    IncorrectTagValue() : ParseStatus(Type::INCORRECT_TAG_VALUE) {}
-    void setTag(int tag) { tag_ = tag; }
-    int getTag() const { return tag_; }
-private:
-    int tag_ = -1;
+    std::size_t readPos_ = -1;
 };
 
 class ParseSuccess : public ParseStatus

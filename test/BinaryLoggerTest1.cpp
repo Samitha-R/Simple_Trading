@@ -53,7 +53,11 @@ int main()
 
     while (!logger.logMessage(inputRingBufferOverflowMsg));
 
-    MessageParseError messageParseErrorMsg(1, tm);
+    ParseError error;
+    error.setErrorType(ParseError::ErrorType::TAG_READ);
+    error.setTag(10);
+    error.setReadPosition(10);
+    MessageParseError messageParseErrorMsg(1, error, tm);
 
     while (!logger.logMessage(messageParseErrorMsg));
 

@@ -88,7 +88,16 @@ std::ostream& operator<<(std::ostream& os, const InputRingBufferOverflow& msg)
 
 std::ostream& operator<<(std::ostream& os, const MessageParseError& msg)
 {
-    os << "Type:MESSAGE_PARSE_ERROR" << " Time:" << msg.time_ << " session:" << msg.id_;
+    const auto& data = msg.getMessage();
+    auto count = std::min<std::size_t>(msg.getMessageSize(), data.size());
+
+    os << "Type:MESSAGE_PARSE_ERROR"
+       << " Time:" << msg.getTimeStamp()
+       << " session:" << msg.getSessionID()
+       << " errorType:" << static_cast<int>(msg.getErrorType())
+       << " errorPos:" << msg.getErrorPosition()
+       << " messageSize:" << msg.getMessageSize()
+       << " message:" << std::string_view(data.data(), count);
     return os;
 }
 

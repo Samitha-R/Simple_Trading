@@ -410,10 +410,12 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<
                             auto &msgB = successH.getMessage();
                             handleNewMessage(msgH, msgB);
                             ++expIncomingMsgSeqNum_;
-                        } else if (typeb == ParseStatus::Type::TAG_READ_ERROR) {
+                        } else if (typeb == ParseStatus::Type::PARSE_ERROR) {
 
                             if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
-                                MessageParseError log(sessionID_);
+                                const ParseError& parseError = static_cast<const ParseError&>(stb);
+                                MessageParseError log(sessionID_, parseError);
+                                copyFromRingBuffer(log.getMessage().data(), log.getMessageSize());
                                 logger_.logMessage(log);
                             }
 
@@ -465,12 +467,14 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<
                 } else {
 
                     if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
-                        MessageParseError log(sessionID_);
+                        const ParseError& parseError = static_cast<const ParseError&>(sth);
+                        MessageParseError log(sessionID_, parseError);
+                        copyFromRingBuffer(log.getMessage().data(), log.getMessageSize());
                         logger_.logMessage(log);
                     }
                     closeImidietely(ConnectionCloseEvent::Reason::MESSAGE_PARSE_ERROR);
                     return;
-                }
+                } 
             }
         } else if ((numBytes == 0) || ((numBytes < 0) && (errno != EWOULDBLOCK) && (errno != EAGAIN))) {
             closeImidietely(ConnectionCloseEvent::Reason::CONNECTION_ERROR);
@@ -518,12 +522,15 @@ template<typename MsgParser, typename MsgBuilder, typename Logger> void Session<
             auto &msgB = successB.getMessage();
             handleNewMessage(msgH, msgB);
             ++expIncomingMsgSeqNum_;
-        } else if (typeb == ParseStatus::Type::TAG_READ_ERROR) {
+        } else if (typeb == ParseStatus::Type::PARSE_ERROR) {
 
             if (logger_.getLogConfig().isLogSeverity(LogConfig::LogScope::SESSION, LogConfig::Severity::ERROR)) {
-                MessageParseError log(sessionID_);
+                const ParseError& parseError = static_cast<const ParseError&>(stb);
+                MessageParseError log(sessionID_, parseError);
+                copyFromRingBuffer(log.getMessage().data(), log.getMessageSize());
                 logger_.logMessage(log);
             }
+
             closeImidietely(ConnectionCloseEvent::Reason::MESSAGE_PARSE_ERROR);
             return;
         }

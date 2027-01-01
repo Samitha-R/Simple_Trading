@@ -30,10 +30,8 @@ private:
     const ParseStatus& parseSnapshotEntry(TagValueReader &reader, MarketUpdate& entry);
     const ParseStatus& parseExecutionReport(TagValueReader &reader);
     const ParseStatus& parseOrderCancelReject(TagValueReader &reader);
-    const TagReadError& tagReadError(int tag) { tagReadError_.setTag(tag); return tagReadError_; }
-    const TagValueReadError& tagValueReadError(int tag) { tagValueReadError_.setTag(tag); return tagValueReadError_; }
+    const ParseError& parseError(ParseError::ErrorType type, int tag, std::size_t pos);
     const MesssageNotComplete& msgNotComplete() { return msgNotComplete_; }
-    const IncorrectTagValue& incorrectTagValue(int tag) {incorrectTagValue_.setTag(tag); return incorrectTagValue_;}
     const ParseSuccess& success(const MsgBase* msg) { success_.setMessage(msg); return success_; }
 private:
     MessageProtocol protocol_ = MessageProtocol::FIX44;
@@ -47,10 +45,8 @@ private:
     SnapshotMessage snapshotMessage_;
     ExecutionReportMessage executionReportMessage_;
     OrderCancelRejectMessage orderCancelRejectMessage_;
-    TagReadError tagReadError_;
-    TagValueReadError tagValueReadError_;
     MesssageNotComplete msgNotComplete_;
-    IncorrectTagValue incorrectTagValue_;
+    ParseError parseError_;
     ParseSuccess success_;
 };
 

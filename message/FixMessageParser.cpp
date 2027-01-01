@@ -91,25 +91,25 @@ const ParseStatus& FixMessageParser::parseHeader(const char* buffer, std::size_t
     int tag;
 
     if (!reader_.getTag(tag) || (tag != BeginString::id_))
-        return tagReadError(BeginString::id_);
+        return parseError(ParseError::ErrorType::TAG_READ, BeginString::id_, reader_.getParseBytes());
 
     char version[20];
 
     if (!reader_.getValue(version, 20))
-         return tagValueReadError(BeginString::id_);
+         return parseError(ParseError::ErrorType::TAG_VALUE_READ, BeginString::id_, reader_.getParseBytes());
     
     if (toFixProtocolEnum(version) != protocol_)
-        return incorrectTagValue(BeginString::id_);
+        return parseError(ParseError::ErrorType::INCORRECT_TAG_VALUE, BeginString::id_, reader_.getParseBytes());
     
     if (!reader_.getTag(tag) || (tag != BodyLength::id_))
-        return tagReadError(BodyLength::id_);
+        return parseError(ParseError::ErrorType::TAG_READ, BodyLength::id_, reader_.getParseBytes());
 
     int bodyLegth;
 
     if (!reader_.getValue(bodyLegth))
-        return tagValueReadError(BodyLength::id_);
+        return parseError(ParseError::ErrorType::TAG_VALUE_READ, BodyLength::id_, reader_.getParseBytes());
 
-    if (bodyLegth + 6 > reader_.getRemainBytes())
+    if (bodyLegth + 7 > reader_.getRemainBytes())
         return msgNotComplete(); 
 
     int msgTypeBeginPos = reader_.getParseBytes();
@@ -119,12 +119,12 @@ const ParseStatus& FixMessageParser::parseHeader(const char* buffer, std::size_t
     auto checksumTagPos =  reader_.getParseBytes();
 
     if (!reader_.getTag(tag) || tag != CheckSum::id_)
-        return tagReadError(CheckSum::id_);
+        return parseError(ParseError::ErrorType::TAG_READ, CheckSum::id_, reader_.getParseBytes());
     
     int checksum;
 
     if (!reader_.getValue(checksum))
-        return tagValueReadError(CheckSum::id_);
+        return parseError(ParseError::ErrorType::TAG_VALUE_READ, CheckSum::id_, reader_.getParseBytes());
 
     auto totalMsgSize = reader_.getParseBytes();
 
@@ -138,7 +138,7 @@ const ParseStatus& FixMessageParser::parseHeader(const char* buffer, std::size_t
     checkSumCal = checkSumCal % 256;
 
     if (checkSumCal != checksum) {
-        return incorrectTagValue(CheckSum::id_);
+        return parseError(ParseError::ErrorType::INCORRECT_TAG_VALUE, CheckSum::id_, reader_.getParseBytes());
     }
 
     reader_.moveReadPosTo(msgTypeBeginPos);
@@ -170,7 +170,7 @@ const ParseStatus& FixMessageParser::parseBody()
         case ::MessageType::ORDER_CANCEL_REJECT:
             return parseOrderCancelReject(reader_);
         default:
-            return incorrectTagValue(MsgType::id_);
+            return parseError(ParseError::ErrorType::INCORRECT_TAG_VALUE, MsgType::id_, reader_.getParseBytes());
     }
 
 }
@@ -182,14 +182,14 @@ const ParseStatus& FixMessageParser::parseHeaderTags(TagValueReader& reader_, Me
     while(true) {
 
         if (!reader_.getTag(tag))
-            return tagReadError(tag);
+            return parseError(ParseError::ErrorType::TAG_READ, tag, reader_.getParseBytes());
 
         switch (tag) {
             case MsgType::id_: {
                 char value;
 
                 if (!reader_.getValue(value))
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 message.setBodyType(toCommonType(static_cast<MessageType>(value)));
                 break;
             }
@@ -200,21 +200,21 @@ const ParseStatus& FixMessageParser::parseHeaderTags(TagValueReader& reader_, Me
                 if (length > 0) {
                     message.setTimeStamp(fixTimestampToNs(time));
                 } else {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 break;
             }
             case SenderCompID::id_: {
 
                 if (!reader_.getValue(message.getSenderCompID().data(), message.getSenderCompID().size())) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 break;
             }
             case TargetCompID::id_: {
                 
                 if (!reader_.getValue(message.getTargetCompID().data(),  message.getTargetCompID().size())) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 break;
 
@@ -225,7 +225,7 @@ const ParseStatus& FixMessageParser::parseHeaderTags(TagValueReader& reader_, Me
                 if (reader_.getValue(msgSeqNum)) {
                     message.setMessageSeqNum(msgSeqNum);
                 } else {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 break;
             }
@@ -259,28 +259,28 @@ const ParseStatus& FixMessageParser::parseMarketData(TagValueReader& reader_)
     while(true) {
 
         if (!reader_.getTag(tag))
-            return tagValueReadError(tag);
+            return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
 
         switch (tag) {
                 case ReqID::id_ : {
                 int reqID;
 
                 if (!reader_.getValue(reqID))
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
 
                 parsedMarketData_.setReqID(reqID);
                 break;
             }
             case NoEntries::id_:
                 if (!reader_.getValue(numEntries)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 break;
             case UpdateAction::id_: {
                 char updateAction;
 
                 if (!reader_.getValue(updateAction)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
 
                 MarketUpdate update;
@@ -312,13 +312,13 @@ const ParseStatus& FixMessageParser::parseUpdate(TagValueReader& reader_, Market
         int tag;
 
         if (!reader_.getTag(tag))
-            return tagReadError(tag);
+            return parseError(ParseError::ErrorType::TAG_READ, tag, reader_.getParseBytes());
 
         switch (tag) {
             case EntryType::id_: {
                 char entryType;
                 if (!reader_.getValue(entryType)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 marketUpdate.setEntryType(toCommonType(static_cast<EntryType::Types>(entryType)));
                 break;
@@ -328,7 +328,7 @@ const ParseStatus& FixMessageParser::parseUpdate(TagValueReader& reader_, Market
                 int length = reader_.getValue(symbol, 20);
 
                 if (!length)
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
 
                 SymbolID id = symbols_.getSymbolID(symbol);
                 marketUpdate.setSymbolID(id);
@@ -338,7 +338,7 @@ const ParseStatus& FixMessageParser::parseUpdate(TagValueReader& reader_, Market
             case EntryPrice::id_: {
                 ::Price price;
                 if (!reader_.getValue(price)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 marketUpdate.setPrice(price);
                 break;
@@ -346,7 +346,7 @@ const ParseStatus& FixMessageParser::parseUpdate(TagValueReader& reader_, Market
             case EntryPosition::id_: {
                 int position;
                 if (!reader_.getValue(position)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 marketUpdate.setPosition(position);
                 break;
@@ -355,7 +355,7 @@ const ParseStatus& FixMessageParser::parseUpdate(TagValueReader& reader_, Market
                 int rptSeq;
 
                 if (!reader_.getValue(rptSeq))
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 
                 marketUpdate.setRptSeq(rptSeq);
                 break;
@@ -369,7 +369,7 @@ const ParseStatus& FixMessageParser::parseUpdate(TagValueReader& reader_, Market
             case EntrySize::id_: {
                 int value;
                 if (!reader_.getValue(value)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 marketUpdate.setVolume(value);
                 break;
@@ -379,7 +379,7 @@ const ParseStatus& FixMessageParser::parseUpdate(TagValueReader& reader_, Market
                 int length = reader_.getValue(value, 40);
 
                 if (!length)
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
 
                 marketUpdate.setTimestamp(fixTimestampToNs(value));
                 break;
@@ -402,14 +402,14 @@ const ParseStatus& FixMessageParser::parseLoginSuccess(TagValueReader &reader_)
     while(true) {
 
         if (!reader_.getTag(tag))
-            return tagValueReadError(tag);
+            return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
 
         switch (tag) {
             case ResetSeqNumFlag::id_: {
                 char val;
 
                 if (!reader_.getValue(val)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
 
                 loginSuccessMessage_.setResetSeqNumFlag(toCommonType(static_cast<ResetSeqNumFlag::Types>(val)));
@@ -419,7 +419,7 @@ const ParseStatus& FixMessageParser::parseLoginSuccess(TagValueReader &reader_)
                 int val;
 
                 if (!reader_.getValue(val)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
 
                 loginSuccessMessage_.setHeartBeatInterval(val);
@@ -429,7 +429,7 @@ const ParseStatus& FixMessageParser::parseLoginSuccess(TagValueReader &reader_)
                 int val;
 
                 if (!reader_.getValue(val)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
 
                 loginSuccessMessage_.setNextExpectedSeqNum(val);
@@ -439,7 +439,7 @@ const ParseStatus& FixMessageParser::parseLoginSuccess(TagValueReader &reader_)
                 int val;
 
                 if (!reader_.getValue(val)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
 
                 loginSuccessMessage_.setEncryptMethod(val);
@@ -463,13 +463,13 @@ const ParseStatus& FixMessageParser::parseLogout(TagValueReader &reader_)
     while(true) {
 
         if (!reader_.getTag(tag))
-            return tagValueReadError(tag);
+            return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
 
         switch (tag) {
             case Text::id_: {
 
                 if (!reader_.getValue(logoutMessage_.getReason().data(), logoutMessage_.getReason().size())) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 break;
             }
@@ -490,7 +490,7 @@ const ParseStatus& FixMessageParser::parseHeartBeat(TagValueReader &reader_)
     while(true) {
 
         if (!reader_.getTag(tag))
-            return tagValueReadError(tag);
+            return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
 
         switch (tag) {
             case TestReqID::id_: {
@@ -498,7 +498,7 @@ const ParseStatus& FixMessageParser::parseHeartBeat(TagValueReader &reader_)
                 auto length = reader_.getValue(heartBeatMessage_.getTestID().data(), heartBeatMessage_.getTestID().size());
 
                 if (!length) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 break;
             }
@@ -521,7 +521,7 @@ const ParseStatus& FixMessageParser::parseSnapshot(TagValueReader &reader_)
     while(true) {
 
         if (!reader_.getTag(tag))
-            return tagValueReadError(tag);
+            return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
 
         switch (tag) {
             case Symbol::id_:{
@@ -529,7 +529,7 @@ const ParseStatus& FixMessageParser::parseSnapshot(TagValueReader &reader_)
                 int length = reader_.getValue(symbol, 20);
 
                 if (!length)
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
 
                 id = symbols_.getSymbolID(symbol);
                 snapshotMessage_.setSymbolID(id);
@@ -539,21 +539,21 @@ const ParseStatus& FixMessageParser::parseSnapshot(TagValueReader &reader_)
                 int reqID;
 
                 if (!reader_.getValue(reqID))
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
 
                 snapshotMessage_.setReqID(reqID);
                 break;
             }
             case RptSeq::id_ : {
                 if (!reader_.getValue(rptSeq))
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
 
                 break;
             }
             case NoEntries::id_ : {
 
                 if (!reader_.getValue(numEntries)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
 
                 break;
@@ -562,7 +562,7 @@ const ParseStatus& FixMessageParser::parseSnapshot(TagValueReader &reader_)
                 char entryType;
 
                 if (!reader_.getValue(entryType)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
 
                 MarketUpdate snapshotEntry;
@@ -595,14 +595,14 @@ const ParseStatus& FixMessageParser::parseSnapshotEntry(TagValueReader &reader_,
         int tag;
 
         if (!reader_.getTag(tag))
-            return tagReadError(tag);
+            return parseError(ParseError::ErrorType::TAG_READ, tag, reader_.getParseBytes());
 
         switch (tag) {
             case LastPrice::id_:
             case EntryPrice::id_: {
                 ::Price price;
                 if (!reader_.getValue(price)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 entry.setPrice(price);
                 break;
@@ -610,7 +610,7 @@ const ParseStatus& FixMessageParser::parseSnapshotEntry(TagValueReader &reader_,
             case EntryPosition::id_: {
                 int position;
                 if (!reader_.getValue(position)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 entry.setPosition(position);
                 break;
@@ -619,7 +619,7 @@ const ParseStatus& FixMessageParser::parseSnapshotEntry(TagValueReader &reader_,
             case EntrySize::id_: {
                 int value;
                 if (!reader_.getValue(value)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 entry.setVolume(value);
                 break;
@@ -629,7 +629,7 @@ const ParseStatus& FixMessageParser::parseSnapshotEntry(TagValueReader &reader_,
                 int length = reader_.getValue(value, 40);
 
                 if (!length)
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
 
                 entry.setTimestamp(fixTimestampToNs(value));
                 break;
@@ -637,7 +637,7 @@ const ParseStatus& FixMessageParser::parseSnapshotEntry(TagValueReader &reader_,
             case RptSeq::id_ : {
                 int rptSeq;
                 if (!reader_.getValue(rptSeq))
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
 
                 entry.setRptSeq(rptSeq);
                 break;
@@ -658,13 +658,13 @@ const ParseStatus& FixMessageParser::parseExecutionReport(TagValueReader &reader
         int tag;
 
         if (!reader.getTag(tag))
-            return tagReadError(tag);
+            return parseError(ParseError::ErrorType::TAG_READ, tag, reader_.getParseBytes());
 
         switch (tag) {
             case ClOrdID::id_: {
                 std::size_t clientOrderID;
                 if (!reader.getValue(clientOrderID)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 executionReportMessage_.setClientOrderID(clientOrderID);
                 break;
@@ -672,27 +672,27 @@ const ParseStatus& FixMessageParser::parseExecutionReport(TagValueReader &reader
             case OrigClOrdID::id_: {
                 std::size_t originalClientOrderId;
                 if (!reader.getValue(originalClientOrderId)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 executionReportMessage_.setOriginalClientOrderID(originalClientOrderId);
                 break;
             }
             case OrderID::id_: {
                 if (!reader.getValue(executionReportMessage_.getBrokerOrderId().data(), executionReportMessage_.getBrokerOrderId().size())) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 break;
             }
             case ExecID::id_: {
                 if (!reader.getValue(executionReportMessage_.getExecId().data(), executionReportMessage_.getExecId().size())) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 break;
             }
             case ExecType::id_: {
                 char execType;
                 if (!reader.getValue(execType)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 executionReportMessage_.setExecType(toCommonType(static_cast<ExecType::Types>(execType)));
                 break;
@@ -700,7 +700,7 @@ const ParseStatus& FixMessageParser::parseExecutionReport(TagValueReader &reader
             case OrderStatus::id_: {
                 char orderStatus;
                 if (!reader.getValue(orderStatus)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 executionReportMessage_.setOrderStatus(toCommonType(static_cast<OrderStatus::Types>(orderStatus)));
                 break;
@@ -710,7 +710,7 @@ const ParseStatus& FixMessageParser::parseExecutionReport(TagValueReader &reader
                 int length = reader.getValue(symbol, 20);
 
                 if (!length)
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
 
                 SymbolID id = symbols_.getSymbolID(symbol);
                 executionReportMessage_.setSymbolID(id);
@@ -719,7 +719,7 @@ const ParseStatus& FixMessageParser::parseExecutionReport(TagValueReader &reader
             case Side::id_: {
                 char side;
                 if (!reader.getValue(side)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 executionReportMessage_.setSide(toCommonType(static_cast<Side::Types>(side)));
                 break;
@@ -727,7 +727,7 @@ const ParseStatus& FixMessageParser::parseExecutionReport(TagValueReader &reader
             case OrderQty::id_: {
                 Volume value;
                 if (!reader.getValue(value)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 executionReportMessage_.setVolume(value);
                 break;
@@ -735,7 +735,7 @@ const ParseStatus& FixMessageParser::parseExecutionReport(TagValueReader &reader
             case Price::id_: {
                 ::Price value;
                 if (!reader.getValue(value)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 executionReportMessage_.setLimitPrice(value);
                 break;
@@ -743,7 +743,7 @@ const ParseStatus& FixMessageParser::parseExecutionReport(TagValueReader &reader
             case CumQty::id_: {
                 Volume value;
                 if (!reader.getValue(value)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 executionReportMessage_.setCumVolume(value);
                 break;
@@ -751,7 +751,7 @@ const ParseStatus& FixMessageParser::parseExecutionReport(TagValueReader &reader
             case LeavesQty::id_: {
                 Volume value;
                 if (!reader.getValue(value)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 executionReportMessage_.setRemainingVolume(value);
                 break;
@@ -759,7 +759,7 @@ const ParseStatus& FixMessageParser::parseExecutionReport(TagValueReader &reader
             case LastQuantity::id_: {
                 Volume value;
                 if (!reader.getValue(value)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 executionReportMessage_.setLastQuantity(value);
                 break;
@@ -767,7 +767,7 @@ const ParseStatus& FixMessageParser::parseExecutionReport(TagValueReader &reader
             case LastPrice::id_: {
                 ::Price value;
                 if (!reader.getValue(value)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 executionReportMessage_.setLastPrice(value);
                 break;
@@ -775,14 +775,14 @@ const ParseStatus& FixMessageParser::parseExecutionReport(TagValueReader &reader
             case AvgPrice::id_: {
                 ::Price value;
                 if (!reader.getValue(value)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 executionReportMessage_.setAvgPrice(value);
                 break;
             }
             case Text::id_: {
                 if (!reader.getValue(executionReportMessage_.getText().data(), executionReportMessage_.getText().size())) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 break;
             }
@@ -802,13 +802,13 @@ const ParseStatus& FixMessageParser::parseOrderCancelReject(TagValueReader &read
         int tag;
 
         if (!reader.getTag(tag))
-            return tagReadError(tag);
+            return parseError(ParseError::ErrorType::TAG_READ, tag, reader_.getParseBytes());
 
         switch (tag) {
             case ClOrdID::id_: {
                 std::size_t clientOrderID;
                 if (!reader.getValue(clientOrderID)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 orderCancelRejectMessage_.setClientOrderID(clientOrderID);
                 break;
@@ -816,21 +816,21 @@ const ParseStatus& FixMessageParser::parseOrderCancelReject(TagValueReader &read
             case OrigClOrdID::id_: {
                 std::size_t originalClientOrderId;
                 if (!reader.getValue(originalClientOrderId)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 orderCancelRejectMessage_.setOriginalClientOrderID(originalClientOrderId);
                 break;
             }
             case OrderID::id_: {
                 if (!reader.getValue(orderCancelRejectMessage_.getOriginalBrokerOrderID().data(), orderCancelRejectMessage_.getOriginalBrokerOrderID().size())) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 break;
             }
             case OrderStatus::id_: {
                 char orderStatus;
                 if (!reader.getValue(orderStatus)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 orderCancelRejectMessage_.setOrderStatus(toCommonType(static_cast<OrderStatus::Types>(orderStatus)));
                 break;
@@ -838,7 +838,7 @@ const ParseStatus& FixMessageParser::parseOrderCancelReject(TagValueReader &read
             case CxlRejResponseTo::id_: {
                 char responseTo;
                 if (!reader.getValue(responseTo)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 orderCancelRejectMessage_.setResponseTo(toCommonType(static_cast<CxlRejResponseTo::Types>(responseTo)));
                 break;
@@ -846,14 +846,14 @@ const ParseStatus& FixMessageParser::parseOrderCancelReject(TagValueReader &read
             case CxlRejReason::id_: {
                 char reason;
                 if (!reader.getValue(reason)) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 orderCancelRejectMessage_.setReason(toCommonType(static_cast<CxlRejReason::Types>(reason)));
                 break;
             }
             case Text::id_: {
                 if (!reader.getValue(orderCancelRejectMessage_.getText().data(), orderCancelRejectMessage_.getText().size())) {
-                    return tagValueReadError(tag);
+                    return parseError(ParseError::ErrorType::TAG_VALUE_READ, tag, reader_.getParseBytes());
                 }
                 break;
             }
@@ -862,6 +862,14 @@ const ParseStatus& FixMessageParser::parseOrderCancelReject(TagValueReader &read
                 return success(&orderCancelRejectMessage_);
         }
     }
+}
+
+const ParseError& FixMessageParser::parseError(ParseError::ErrorType type, int tag, std::size_t pos)
+{
+    parseError_.setErrorType(type);
+    parseError_.setTag(tag);
+    parseError_.setReadPosition(pos);
+    return parseError_;
 }
 
 }

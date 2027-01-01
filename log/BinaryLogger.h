@@ -214,4 +214,29 @@ template<> inline void convertToBinaryLogMessage<MarketDataLog>(const MarketData
     memcpy(charrArray, msg.getMarketData().data(), marketDataSize);
 }
 
+template<> inline void convertToBinaryLogMessage<MessageParseError>(const MessageParseError& msg, BinaryLogMessage &logMsg)
+{
+    auto type = msg.getType();
+    auto time = msg.getTimeStamp();
+    auto id = msg.getSessionID();
+    auto errorType = msg.getErrorType();
+    auto errorPos = msg.getErrorPosition();
+    auto messageSize = msg.getMessageSize();
+    logMsg.dataSize_ = sizeof(type) + sizeof(time) + sizeof(id) + sizeof(errorType) + sizeof(errorPos) + sizeof(messageSize) + messageSize;
+    auto charrArray = logMsg.data_;
+    memcpy(charrArray, &type, sizeof(type));
+    charrArray += sizeof(type);
+    memcpy(charrArray, &time, sizeof(time));
+    charrArray += sizeof(time);
+    memcpy(charrArray, &id, sizeof(id));
+    charrArray += sizeof(id);
+    memcpy(charrArray, &errorType, sizeof(errorType));
+    charrArray += sizeof(errorType);
+    memcpy(charrArray, &errorPos, sizeof(errorPos));
+    charrArray += sizeof(errorPos); 
+    memcpy(charrArray, &messageSize, sizeof(messageSize));
+    charrArray += sizeof(messageSize);
+    memcpy(charrArray, msg.getMessage().data(), messageSize);
+}
+
 #endif
