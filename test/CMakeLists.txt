@@ -67,3 +67,11 @@ target_compile_definitions(HeartBeatTest PRIVATE
 target_link_libraries(HeartBeatTest PRIVATE network util strategy message log market execution gateway quickfix)
 target_include_directories(HeartBeatTest PUBLIC ${PROJECT_SOURCE_DIR}/network ${PROJECT_SOURCE_DIR}/util ${PROJECT_SOURCE_DIR}/strategy ${PROJECT_SOURCE_DIR}/message ${PROJECT_SOURCE_DIR}/log ${PROJECT_SOURCE_DIR}/market ${PROJECT_SOURCE_DIR}/execution ${PROJECT_SOURCE_DIR}/gateway)
 add_test(HeartBeatTest HeartBeatTest)
+
+add_executable(MarketDataTest MarketDataTest.cpp)
+target_compile_definitions(MarketDataTest PRIVATE
+    FIX44_DICTIONARY="${FIX44_DICTIONARY}"
+)
+target_link_libraries(MarketDataTest PRIVATE network util strategy message log market execution gateway quickfix)
+target_include_directories(MarketDataTest PUBLIC ${PROJECT_SOURCE_DIR}/network ${PROJECT_SOURCE_DIR}/util ${PROJECT_SOURCE_DIR}/strategy ${PROJECT_SOURCE_DIR}/message ${PROJECT_SOURCE_DIR}/log ${PROJECT_SOURCE_DIR}/market ${PROJECT_SOURCE_DIR}/execution ${PROJECT_SOURCE_DIR}/gateway)
+add_test(MarketDataTest MarketDataTest)
